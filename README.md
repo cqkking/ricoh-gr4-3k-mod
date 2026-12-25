@@ -1,90 +1,54 @@
-# Ricoh GR IV 3K UHD Video Recording Firmware Mod (`ricoh-gr4-4k-mod`)
-
-> **[Status: WIP / Experimental — Hardware Verification Not Yet Passed]**  
-> Renamed from `ricoh-gr4-4k-mod` to **`ricoh-gr4-3k-mod`** to focus on **Zero-Crop 28mm Full-Width 3K UHD** video recording (differentiating from upstream [Maxwooow/Ricoh-GRMod](https://github.com/Maxwooow/Ricoh-GRMod)'s 1.35× cropped 4K + PDAF implementation).  
-> **Important:** All previously released 3K builds (`v1.5.x`) have **failed hardware verification** and are **not ready for daily use**. Active debugging and GRMod v1.21 pipeline integration research are ongoing.
+# Ricoh GR IV Zero-Crop 3K UHD Video Research (`ricoh-gr4-3k-mod`)
 
 **English** | [简体中文](README.zh-CN.md)
 
-[![Firmware Checksum](https://img.shields.io/badge/Word--Sum%20Checksum-0x00000000%20(PASS)-brightgreen)](#)
-[![Resolution](https://img.shields.io/badge/Resolution-3072%C3%971728%20(3K%20UHD)%20%7C%201920%C3%971080%20(FHD)-blue)](#)
-[![FOV](https://img.shields.io/badge/FOV-Full%20APS--C%20Zero%20Crop-brightgreen)](#)
-[![Codec](https://img.shields.io/badge/Codec-H.264%20(avc1)-purple)](#)
-[![Movie SR](https://img.shields.io/badge/Movie%20SR-100%25%20Stock%20Formula-brightgreen)](#)
-[![Framerate](https://img.shields.io/badge/Framerate-3K%2030P%20%7C%203K%2024P%20%7C%20FHD%2060P-orange)](#)
-[![Bitrate](https://img.shields.io/badge/Bitrate-48M%20(30p)%20%7C%2038M%20(24p)-green)](#)
-[![Baseline](https://img.shields.io/badge/Baseline-v1.20%20fwdc248b.bin-informational)](#)
-[![Release](https://img.shields.io/badge/Release-v1.5.5-brightgreen)](#)
-[![License](https://img.shields.io/badge/License-GPL--2.0-yellow)](#)
+> **[Active Implementation -> Forked Ricoh-GRMod (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)**  
+> The active, buildable **Zero-Crop 28mm 3K UHD (`3072×1728`)** firmware patch (supporting GR IV **v1.21** & **v1.20**, bundled with **Sensor-Shift Movie SR** and **FHD Phase AF**, mutually exclusive with 4K) now lives in my forked GRMod branch:
+> - **Forked GRMod Repository**: [`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
+> - **Active 3K Branch**: [`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
+> - **Status**: Offline verification & GRMod `selfcheck` passed on official GR IV v1.21 and v1.20 firmwares; **awaiting real-camera hardware verification** (experimental).
+>
+> *This repository (`ricoh-gr4-3k-mod`) serves as the reverse-engineering research hub, development log, and historical archive (`v1.1`–`v1.5.x`). Legacy standalone `v1.5.x` builds failed hardware verification and are superseded by the GRMod 2×2 integration above.*
 
-> **🚀 v1.5.5 True Optical 3K Sensor Readout & Bitrate Calibration!**  
-> Version **v1.5.5** breaks through the physical sensor readout bottleneck:
-> 1. **True Optical 3K Image Capture**: Patched `SelectSensorDriveMode` (`0x5365693c` / `0x53656a28`) to drive the Sony IMX571 in full **CIS Mode 0x12** ($3840 \times 2160$ point-to-point 4K readout @ PCLK 297 MHz). The hardware ISP downscales this pristine 4K stream to 3072×1728, completely ending the "upscaled 1080p" limitation of earlier builds and unlocking staggering real optical resolving power!
-> 2. **Differentiated Bitrates & Accurate Preview Remaining Time**: Configures `MovieRecordTable` slots 5–6 to **48 Mbps @ 30p** and slots 7–8 to **38 Mbps @ 24p**. Restores accurate and dynamically changing OSD remaining recording time on the LCD during preview standby.
-> 3. **Rock-Solid Continuous Recording**: Retains proven direct 3K injection at `LiveViewMovieSetup` (`0x5365A718/24`), zero-shatter aligned Y/UV buffers (`0x00798000`), custom 192×108 macroblocks (`0x5100`), SPS Level 5.1 (`0x33`), and 100% factory Movie SR formula.
-> 4. **LiveView Preview 100% Smooth**: Standby preview mode remains completely isolated in CIS Mode 2 (Plan 2, 1080p 60fps) with zero freeze or lag.
+## Why 2×2 Full-Width 3K?
 
-This project provides an in-camera direct **3K UHD (3072×1728) Video Recording** firmware modification for the **Ricoh GR IV (Standard Edition / Mainland China version v1.20 `fwdc248b.bin`)**.
+Upstream [`Maxwooow/Ricoh-GRMod`](https://github.com/Maxwooow/Ricoh-GRMod) unlocks Ricoh's native 4K (`3840×2160`) pipeline using Sony IMX571BQR's 1×1 center-cropped readout (`4592×2584`, ~1.35× crop). This project explores the complementary path: driving **Sony IMX571BQR's native on-die 2×2 full-width 12-bit readout (`Readout mode 5`: `3122×2084 @ 37.55 fps`)** into the `3072×1728` H.264 pipeline to preserve the **full 28mm APS-C field of view** without upscaling from 1080p.
 
----
+## Key Features in [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
 
-## 🌟 Available Firmware Releases
+| Component | Details |
+| :--- | :--- |
+| **Target Firmwares** | Ricoh GR IV **v1.21** & **v1.20** (`fwdc248b.bin`) |
+| **Sensor & LiveView (Step A)** | IMX571BQR `Readout mode 5` (12-bit 2×2 full-width `3122×2084`) mapped onto Map `0x12` (`3136×1760` total, `3104×1744` active, Dual-Tile `1536`, `Win0 = 187`, `H_start = 0`, 2×2 pixel pitch) |
+| **3K H.264 Recording (Step B)** | `3072×1728` (`movie_size = 3`), aligned Y/UV buffers (`0x510000` + `0x288000` = `0x798000`), Milbeaut VPU `0x0d -> 0x530fbea4` (`192×108` MBs / `0x5100`), genuine bitrate control (`40,000 kbps` base: 40M/48M @ 30p, 32M/38.4M @ 24p); `60p` falls back cleanly to stock FHD |
+| **Sensor-Shift Movie SR** | Replaces `[Movie SR]` with `[Off]` / `[Mechanical (Sensor SR)]`, removing the stock 10% electronic SR crop margin for true zero-crop 28mm framing with 5-axis physical IBIS |
+| **Video Phase AF** | Active in FHD / 60p; intentionally omits 4K-specific `movie4kaf` (whose `4592×2584` PDSP coordinates do not match 2×2 `3104×1744`), falling back safely to stock contrast AF in 3K |
+| **GRMod Compatibility** | Strictly mutually exclusive with **Video Recording Enhancements (4K)** across core, metadata readback, and UI; verified compatible with **Movie Exposure Control**, HLG Photo, Battery %, HDR Gain Map, Direct Flash, and other GRMod patches |
 
-| Release Variant | Flashable File | Codec & Container | Target Bitrates | Primary Features |
-| :--- | :--- | :--- | :--- | :--- |
-| **v1.5.5: True Optical 3K Readout**<br/>*(Latest & Recommended)* | [`output/sd_card/fwdc248b.bin`](output/sd_card/fwdc248b.bin) | **H.264 / AVC**<br/>`avc1` / `avcC` (`.MOV`) | 3K 30p: 48 Mbps<br/>3K 24p: 38 Mbps | • **True Optical 3K Sensor Readout**: IMX571 CIS Mode 0x12 (4K point-to-point) downscaled to 3K<br/>• **Accurate Preview Remaining Time**: Dynamically updates OSD time for 30p and 24p<br/>• **Rock-Solid Continuous Recording**: Zero freeze on record engage<br/>• **Zero Playback Shattering**: Aligned Y/UV buffers ($5.31\text{M} Y + 2.65\text{M} UV = 7.96\text{M}$)<br/>• **Hardware VPU Macroblock Grid**: Custom 192 × 108 MBs (`0x5100`)<br/>• **Movie SR Restored**: 100% factory shake reduction formula<br/>• **Smooth In-Camera & iOS Playback** (Level 5.1)<br/>• **Full APS-C 28mm FOV (Zero Crop)** |
-| **v1.5.4: Rock-Solid 3K Direct Pipeline** | `releases/tag/v1.5.4` | **H.264 / AVC**<br/>`avc1` / `avcC` (`.MOV`) | 3K 30p: ~48 Mbps<br/>3K 24p: ~38.4 Mbps | • Rock-solid continuous recording engine baseline |
-| **v1.5.3: Bitrate Optimized** | `releases/tag/v1.5.3` | **H.264 / AVC**<br/>`avc1` / `avcC` (`.MOV`) | 3K 30p: ~48 Mbps<br/>3K 24p: ~38.4 Mbps | • Bitrate optimization test release |
-| **v1.5.2: Decoupled Framerate Routing** | `releases/tag/v1.5.2` | **H.264 / AVC**<br/>`avc1` / `avcC` (`.MOV`) | 3K 30p: 75~90 Mbps<br/>3K 24p: 60~72 Mbps | • Framerate dispatch test release |
-| **v1.5.1: 3K UHD Symmetrical Architecture** | `releases/tag/v1.5.1` | **H.264 / AVC**<br/>`avc1` / `avcC` (`.MOV`) | 30p: 75~90 Mbps<br/>24p: 60~72 Mbps | • Zero playback tearing with aligned Y/UV strides |
-| **v1.5.0: 3K UHD Decoupled Baseline** | `releases/tag/v1.5.0` | **H.264 / AVC**<br/>`avc1` / `avcC` (`.MOV`) | 30p: 75~90 Mbps<br/>24p: 60~72 Mbps | • Decoupled recording pipeline architecture proof-of-concept |
+## Repository Structure
 
----
-
-## 🔬 Architecture & Technical Breakthroughs
-
-```mermaid
-flowchart TD
-    subgraph LiveView ["LiveView Pipeline (100% Stock Smooth)"]
-        CIS2["IMX571 CIS Mode 2<br/>1080p 60fps (Full APS-C 28mm FOV)"]
-        Plan2["LiveViewSequencePlanner Plan 2<br/>Official Factory Preview (24p / 30p / 60p)"]
-        LVBuf["LiveView Buffer: 1080p Preview<br/>Zero Freeze | Zero Frame Loop"]
-        CIS2 --> Plan2 --> LVBuf
-    end
-
-    subgraph MovieSetup ["Optical 3K Setup Pipeline (0x5365A6C0 & 0x536568D4)"]
-        Trigger["User Presses Record Button"]
-        SensorMode["SelectSensorDriveMode<br/>0x5365693c: DriveMode 5 (30p)<br/>0x53656a28: DriveMode 6 (24p)<br/>IMX571 CIS Mode 0x12 (4K Raw Readout)"]
-        DirectInj["Direct Dimension Injection<br/>0x5365A718: mov r0, #0xc00 (3072 px)<br/>0x5365A724: mov r0, #0x6c0 (1728 px)"]
-        Route0["Jump Table 2 (0x5365A7F4) -> 0x5365A878<br/>Stock: mov r3, #0; b 0x5365a82c<br/>res_enum = 0 (movie_size = 3)"]
-        Trigger --> SensorMode --> DirectInj --> Route0
-    end
-
-    subgraph DedicatedVPU ["Dedicated 3K UHD Recording Channel (movie_size = 3)"]
-        MemPool["Aligned Y/UV Memory Pool (0x00798000)<br/>Y: 5.31 MB (0x510000) | UV: 2.65 MB (0x288000)<br/>Zero Diagonal Tearing | Zero Shatter"]
-        VPUHandler["Milbeaut VPU Custom MB Encoding<br/>JumpTable[0x0d] -> 0x530FBEA4<br/>192 MBs x 108 MBs = 20,736 Total MBs"]
-        RateControl["Calibrated Bitrate (MovieRecordTable)<br/>3K 30p: 48 Mbps (~60 MB / 10s)<br/>3K 24p: 38 Mbps (~47.5 MB / 10s)<br/>Accurate OSD Preview Remaining Time"]
-        MOVStream["QuickTime .MOV Container<br/>tkhd / avc1: 3072x1728<br/>SPS level_idc: Level 5.1 (0x33)"]
-        Route0 --> MemPool
-        Route0 --> VPUHandler
-        Route0 --> RateControl
-        VPUHandler --> MOVStream
-    end
+```text
+ricoh-gr4-3k-mod/
+├── README.md                      # Project overview & link to active GRMod 3K fork
+├── README.zh-CN.md                # Chinese overview
+├── docs/
+│   ├── DEV_LOG_2x2_v121.md        # Active Phase 1–2 & GRMod integration log (Milestones 0–3.1)
+│   ├── FEAT_4K_VIDEO.md           # Historical 4K/3K video pipeline reverse-engineering notes
+│   ├── FEAT_4K_K3_PORT_HEVC.md    # Historical K-3 III / HEVC investigation notes
+│   ├── v1.20_4K_STANDARD_MOD_REPORT.md
+│   └── releases/                  # Archived v1.2.0–v1.5.5 historical release notes
+├── src/video_4k/                  # Historical standalone Python patchers & verifiers (v1.1–v1.5)
+├── tools/                         # Firmware container, RTOS, and Linux analysis utilities
+└── analysis/                      # Static analysis manifests, symbol tables, and audit reports
 ```
 
----
+## Development Log & Lessons Learned
 
-## 🚀 Flashing & Usage Instructions
+See [`docs/DEV_LOG_2x2_v121.md`](docs/DEV_LOG_2x2_v121.md) for the complete milestone record covering:
+- **Milestone 0**: Sony IMX571BQR `Readout mode 5` silicon verification and 92/92 register diff against GR IV v1.21 `M0A/M0B`.
+- **Milestone 1–2**: `UpdateCisMode`, `ImageMapParameterSettingLiveViewKb636`, Dual-Tile geometry, and standalone Step A build.
+- **Milestone 3–3.1**: Unified Step A + Step B integration into [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop), 3-layer mutual exclusion with 4K, Sensor-Shift Movie SR + FHD Phase AF bundling, and standalone Windows `GRMod-0.9.10-3k.exe` packaging.
 
-### Step 1: Prepare SD Card
-1. Format a high-speed SD card (FAT32 or exFAT).
-2. Copy [`output/sd_card/fwdc248b.bin`](output/sd_card/fwdc248b.bin) directly to the SD card root (`/fwdc248b.bin`).
+## License
 
-### Step 2: Flash Firmware in Camera
-1. Ensure the camera battery has sufficient charge (>= 80% recommended).
-2. Insert SD card with camera powered off.
-3. Hold down the camera **`MENU`** button and press the **`POWER`** button.
-4. Confirm firmware update when prompted.
-5. After update completes and camera restarts, select Movie mode:
-   - **`3K 30P` & `3K 24P`**: Produces native 3K UHD (`3072 × 1728`) with true optical point-to-point sharpness oversampled from the IMX571 4K raw readout!
-   - **`60P`**: Produces smooth, continuous FHD (`1920 × 1080`) video without auto-stop!
+[GPL-2.0](LICENSE)
