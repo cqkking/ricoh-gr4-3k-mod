@@ -1,5 +1,9 @@
 # Ricoh GR IV 3K UHD 视频录制固件修改项目 (`ricoh-gr4-4k-mod`)
 
+> **[项目状态：实验探索中 / WIP — 已发布版本实机验证均未通过]**  
+> 本仓库已由 `ricoh-gr4-4k-mod` 更名为 **`ricoh-gr4-3k-mod`**，聚焦于 **零裁切 28mm 全宽 3K UHD** 方向突破（与上游 [Maxwooow/Ricoh-GRMod](https://github.com/Maxwooow/Ricoh-GRMod) 的约 1.35× 裁切 4K + 相位对焦方案形成互补）。  
+> **重要提示**：此前发布的 3K 版本（`v1.5.x`）**实机验证均未通过**，请勿用于日常刷机；目前正结合 GRMod v1.21 视频管线继续排查与突破。
+
 [English](README.md) | **[简体中文](README.zh-CN.md)**
 
 [![Firmware Checksum](https://img.shields.io/badge/Word--Sum%20Checksum-0x00000000%20(PASS)-brightgreen)](#)
