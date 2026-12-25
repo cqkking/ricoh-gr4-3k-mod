@@ -1,5 +1,9 @@
 # Ricoh GR IV 3K UHD Video Recording Firmware Mod (`ricoh-gr4-4k-mod`)
 
+> **[Status: WIP / Experimental — Hardware Verification Not Yet Passed]**  
+> Renamed from `ricoh-gr4-4k-mod` to **`ricoh-gr4-3k-mod`** to focus on **Zero-Crop 28mm Full-Width 3K UHD** video recording (differentiating from upstream [Maxwooow/Ricoh-GRMod](https://github.com/Maxwooow/Ricoh-GRMod)'s 1.35× cropped 4K + PDAF implementation).  
+> **Important:** All previously released 3K builds (`v1.5.x`) have **failed hardware verification** and are **not ready for daily use**. Active debugging and GRMod v1.21 pipeline integration research are ongoing.
+
 **English** | [简体中文](README.zh-CN.md)
 
 [![Firmware Checksum](https://img.shields.io/badge/Word--Sum%20Checksum-0x00000000%20(PASS)-brightgreen)](#)
