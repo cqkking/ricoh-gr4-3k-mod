@@ -6,7 +6,7 @@
 > The active, buildable **Zero-Crop 28mm 3K UHD (`3072×1728`)** firmware patch (supporting GR IV **v1.21** & **v1.20**, bundled with **Sensor-Shift Movie SR** and **FHD Phase AF**, mutually exclusive with 4K) now lives in my forked GRMod branch:
 > - **Forked GRMod Repository**: [`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
 > - **Active 3K Branch**: [`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
-> - **Status**: Offline verification & GRMod `selfcheck` passed on official GR IV v1.21 and v1.20 firmwares; **awaiting real-camera hardware verification** (experimental).
+> - **Status**: Active hardware bring-up (`a95239a` on `feat/3k-2x2-zero-crop`). `bisect` (3×3) 100% clean; `12a` lit up 28mm 2×2 pixels; `12e` falsified 14-bit; **`12f` (`SyncSig 0x1f XHS 680 -> 782 @ 32.63 fps`) built & 100% offline-verified (Unicorn 15 groups / 36 assertions on v1.21 & v1.20), awaiting hardware test** (`12g` `M0A/M0B + f4=2` backup audited & ready).
 >
 > *This repository (`ricoh-gr4-3k-mod`) serves as the reverse-engineering research hub, development log, and historical archive (`v1.1`–`v1.5.x`). Legacy standalone `v1.5.x` builds failed hardware verification and are superseded by the GRMod 2×2 integration above.*
 
@@ -19,10 +19,10 @@ Upstream [`Maxwooow/Ricoh-GRMod`](https://github.com/Maxwooow/Ricoh-GRMod) unloc
 | Component | Details |
 | :--- | :--- |
 | **Target Firmwares** | Ricoh GR IV **v1.21** & **v1.20** (`fwdc248b.bin`) |
-| **Sensor & LiveView (Step A)** | IMX571BQR `Readout mode 5` (12-bit 2×2 full-width `3122×2084`) mapped onto Map `0x12` (`3136×1760` total, `3104×1744` active, Dual-Tile `1536`, `Win0 = 187`, `H_start = 0`, 2×2 pixel pitch) |
+| **Sensor & LiveView (Step A)** | IMX571BQR `Readout mode 5` (`M2/M8` 12-bit 2×2 full-width `3122×2084 @ 32.63 fps`, `SyncSig 0x1f XHS=782`, `SLVS-EC #4`) mapped onto Map `0x12` (`3136×1760` total, `3072×1744` active, Dual-Tile `1536` / SRO `1600+1472`, `OX = 24`, `Win0 = 349`, `H_start = 0`, `V_start = 162`, 2×2 OB & AE/AWB grid, 2×2 pixel pitch) |
 | **3K H.264 Recording (Step B)** | `3072×1728` (`movie_size = 3`), aligned Y/UV buffers (`0x510000` + `0x288000` = `0x798000`), Milbeaut VPU `0x0d -> 0x530fbea4` (`192×108` MBs / `0x5100`), genuine bitrate control (`40,000 kbps` base: 40M/48M @ 30p, 32M/38.4M @ 24p); `60p` falls back cleanly to stock FHD |
 | **Sensor-Shift Movie SR** | Replaces `[Movie SR]` with `[Off]` / `[Mechanical (Sensor SR)]`, removing the stock 10% electronic SR crop margin for true zero-crop 28mm framing with 5-axis physical IBIS |
-| **Video Phase AF** | Active in FHD / 60p; intentionally omits 4K-specific `movie4kaf` (whose `4592×2584` PDSP coordinates do not match 2×2 `3104×1744`), falling back safely to stock contrast AF in 3K |
+| **Video Phase AF** | Active in FHD / 60p; intentionally omits 4K-specific `movie4kaf` (whose `4592×2584` PDSP coordinates do not match 2×2 `3072×1744`), falling back safely to stock contrast AF in 3K |
 | **GRMod Compatibility** | Strictly mutually exclusive with **Video Recording Enhancements (4K)** across core, metadata readback, and UI; verified compatible with **Movie Exposure Control**, HLG Photo, Battery %, HDR Gain Map, Direct Flash, and other GRMod patches |
 
 ## Repository Structure
@@ -32,7 +32,7 @@ ricoh-gr4-3k-mod/
 ├── README.md                      # Project overview & link to active GRMod 3K fork
 ├── README.zh-CN.md                # Chinese overview
 ├── docs/
-│   ├── DEV_LOG_2x2_v121.md        # Active Phase 1–2 & GRMod integration log (Milestones 0–3.1)
+│   ├── DEV_LOG_2x2_v121.md        # Active Phase 1–4 & GRMod hardware bring-up log (Milestones 0–4)
 │   ├── FEAT_4K_VIDEO.md           # Historical 4K/3K video pipeline reverse-engineering notes
 │   ├── FEAT_4K_K3_PORT_HEVC.md    # Historical K-3 III / HEVC investigation notes
 │   ├── v1.20_4K_STANDARD_MOD_REPORT.md

@@ -96,3 +96,39 @@
   1. **联动传感器防抖（`movieSr`）**：开启「3K 零裁切视频」时自动启用物理传感器防抖（`[Movie SR]` 变为 `[关闭] / [传感器SR]`），彻底移除原厂电子防抖 10% 裁切余量，在 3K 与 FHD 下均支持无裁切五轴物理防抖。
   2. **联动视频相位对焦（`videoAf`）并规避 `movie4kaf` 几何冲突**：FHD / 60p 下启用完整相位对焦；3K（2×2 `3104×1744`、`H_start=0`）刻意不启用针对 4K 1×1 裁切（`4592×2584`、列 `800..5535`、`width=4728`）硬编码的 `movie4kaf`，在 3K 下安全回退原厂反差对焦，避免 PDSP 窗口越界卡死或 SEN DMA 报错。
   3. **单文件 Windows 构建**：使用 Go `1.24.7` 交叉编译生成独立单文件 `GRMod-0.9.10-3k.exe`（`21,975,552` bytes，SHA-256 `f0f83c393cb58511240af1016b085beef40d9316265dca1dce2ae12ef154554a`），并实测 GR IV v1.21 / v1.20 全套组合打包（`movie3k + movieSr + videoAf + movieExposure + HLG + batteryPercent + hdrGainMap + directFlash`）通过 `selfcheck` 与元信息回读。
+
+---
+
+## Milestone 4 — 实机二分排障（`bisect` / `12a–12f`）、`12g` 备选与全量离线审计
+
+- **对应 GRMod 提交**：`cqkking/Ricoh-GRMod` 分支 `feat/3k-2x2-zero-crop`（`478e032` .. `a95239a`）
+
+### 1. 硬件实测矩阵与根因收敛
+
+| 版本 | 核心配置 | 实机表现 | 结论 |
+| :--- | :--- | :--- | :--- |
+| `bisect` | `M11` 3×3 (`reg 0x0001=6`) + `M0A_BASE (0x54/0x88)` + `SyncSig 0x20 (f4=2)` + `SLVS-EC #4` | **100% 画面干净** | 验证 3K 管线、Map `0x12` 主体与双 Tile 框架本身无问题 |
+| `12a/b/c` | `M5` 2×2 (`reg 0x0001=5`) + `M2_BASE (0x6a/0x22)` + `SyncSig 0x1f (XHS=680, f4=1)` + `#4` + `0x3ffc` | **出 28mm 实景** + 周期白/洋红竖纹 + ~15% 右侧黑边 | 证明 2×2 12-bit 读出已点亮，但存在约 13–15% 行尾截断 |
+| `12d` | `M5` + `M0A_BASE (0x54/0x88)` + `SyncSig 0x1f (XHS=680, f4=1)` + `#4` | 黑屏 + 双 Tile 各一条洋红竖带（~70–86%） | 证实 `M0A_BASE` 不能直接配 `f4=1 / XHS=680` |
+| `12e` | `M5` + `M2_BASE` + `SyncSig 0x1f` + `SLVS-EC #6 (14-bit)` + `0x3fff` | **100% 全黑屏** | 证伪 14-bit 假说，钉死 `M2_BASE + reg 0x0001=5` 输出 **12-bit (`#4`)** |
+| **`12f`（待测）** | `12a` + `SyncSig 0x1f XHS: 680 → 782` (`0x30e`, `32.63 fps`) | 已打包 `GRMod-0.9.10-3k-12f.exe`（待实测） | 匹配 `M2_BASE` 内部 24 个 ADC/列时序寄存器 `+0x1e` 偏移，修复 `1 - 680/782 = 13.04%` 行尾截断 |
+| **`12g`（备选）** | `M5` + `M0A_BASE` + `SyncSig 0x1f (XHS=1360, f4=2, fA=346)` | 1.20/1.21 精确 1-word 补丁已离线审计就绪 | 若 `12f` 仍有列竖纹，切换至 `bisect` 同源 `f4=2` 路线（`37.53 fps`） |
+
+### 2. 全量离线验证与跨机型查证（P0–P2）
+- **Unicorn ARM 仿真（`tools/movie3k/check.py`）**：扩充至 15 组（36 条断言），新增 `SyncSig 0x1f` 仿真校验（`1.20: 0x5398508c`、`1.21: 0x53986654`，`XHS: 680 → 782`），GR IV `1.21` 与 `1.20` 均 **100% PASS**。
+- **核心与组合 Vitest 回归**：`movie3k.test.ts`（独立、4K 互斥、8 项特性组合）、`moviemenu.test.ts`（1.21/1.20 原生 4K 与 Movie SR 零回归）、`aspect.test.ts`、`aspect-asm.test.ts` 全部通过。
+- **Milbeaut 全结构体与硬件链路审计**：
+  - 对 `ImageMapParameterSettingLiveViewKb636` 写出的整段 `ImageMap` 结构体（`0x000..0xf00`）做了 `12f` vs 原厂 4K vs 原厂 3×3 `Map 0x03` 逐半字 diff，确认 0 个遗漏的 4K 残留值（`+0x7c2/+0x7ce/+0x7da = 1812` 为辅助测光/对焦窗，已在 `bisect` 验证无害）。
+  - 复核 `SetupLdiv`（`0x5387ad2c` → `0x5387aac8`）与 `SetupSlvsec`（`0x53a88f48`）：`pf4+0x02 = 1600`、`fullH = 3136`（4 像素 & 8-lane 整除）、Pipe 1 终点 `1472 + 1600 = 3072 <= 3136`、12-bit 打包行步长 `2400` 字节严格 32 字节对齐。
+  - 逆向曝光/同步换算（`0x53987d00`）：`12f` 下 `XHS=782` 算得 `14 ms`（原厂 `12 ms`），无溢出截断；`12g` 下 `fA × f4 = 346 × 2 = 692` 严格等价。
+  - 排查 `UpdateCisMode` 另一 `mov r2, #6` 分支（`0x53884424`）：确认属于 `r7 = 0x0a` 非 4K/3K 路径，无遗漏分支。
+- **跨机型参考查证**：
+  - 反汇编 **Pentax K-3 Mark III v2.20**（`05_RTOS.bin`，基址 `0x52500000`）：确认其与 GR IV 共用同源 `ImageSensorIMX571Driver.cpp`，且 `jt1[5]`（`0x53189dd4`）与 `jt2[5]`（`0x53189da4`）同样是 assert 占位桩，未启用 `mode 5`。
+  - 检查本地 `ref_imx571`（`opal_imx571/imx571_table.c`、`QHY268`）：仅含全像素 6K（`0x00`）与 DOL HDR（`0x03`），无原生 `mode 5` 表。
+- **一键防呆构建脚本**：在 `Ricoh-GRMod` 新增 `tools/movie3k/build-win.sh`，自动完成 `npm run build` → `ui/dist` 同步到 `shell/web`（`//go:embed all:web`）→ `-H windowsgui` 编译 → 自动校验 PE `Subsystem == 2` 与内嵌 JS 指纹。
+
+### 3. 关键经验教训
+1. **传感器基线与 `SyncSig` 强耦合**：`M2/M8` 的 24 个内部 ADC/列时序寄存器（`0x0559..0x0642`）整体后移 `+0x1e`，对应 `XHS = 782`；套用 `XHS = 680` 会直接截断行尾 13.04%。而 `M0A/M0B` 必须配 `f4 = 2`，混配 `f4 = 1` 会失步黑屏。
+2. **单变量硬件证伪最快**：`12e`（`#6` 14-bit 全黑）对照 `12a`（`#4` 12-bit 出图），一轮即排除位深嫌疑，迅速锁定 `XHS` 行周期根因。
+3. **复用字段切勿按字面盲改**：`Table B[2] = 2064` 同时服务 `PPUCaptureIspDriver::SetSizeH`，必须保留原厂值；真正需要收紧的是 `pf4+0x02`（LDIV 宽）、`pc4_8+0x00` 与 SRO 双 Tile 边界。
+4. **打包链路必须自动化校验**：`shell/main.go` 嵌入的是 `shell/web` 而非 `shell/dist`，通过脚本强制同步并检查 `.exe` 内嵌 JS 字符串，彻底杜绝打入旧前端代码。
