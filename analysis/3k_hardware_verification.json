@@ -1,0 +1,76 @@
+{
+  "camera": "Ricoh GR IV",
+  "firmware_base": "v1.21",
+  "patch_branch": "cqkking/Ricoh-GRMod@feat/3k-2x2-zero-crop",
+  "upstream_draft_pr": "Maxwooow/Ricoh-GRMod#97",
+  "verified_build": {
+    "tag": "12j",
+    "sensor_mode": "GR4_mode 5 -> IMX_M6_BASE (10-bit, reg 0x0002=0x3d, 0-e-base 0x5a/5b=150 0x62/63=492)",
+    "timing": "SyncSig 0x1f (XHS=680, VMAX=2116, f4=1, fA=692, 37.53 fps)",
+    "slvsec": "#1 (10-bit stock)",
+    "recordings": [
+      {
+        "file": "R0000264.MOV",
+        "mode": "3K 30p (2x2 zero-crop)",
+        "resolution": "3072x1728",
+        "codec": "H.264 High@L5.1",
+        "fps": "30000/1001",
+        "duration_s": 13.51,
+        "bitrate_mbps": 41.0,
+        "frames_total": 405,
+        "frames_dropped": 0,
+        "frame_interval_s": 0.033367,
+        "dual_tile_center_seam_x": 1536,
+        "dual_tile_seam_delta_rgb": [0.1, 0.1, 0.1],
+        "right_edge_artifact": "10px red/magenta stripe at x=3062..3071 (dR~+60, dG~-30, dB~+18, dY~0, dCr~+42)"
+      },
+      {
+        "file": "R0000265.MOV",
+        "mode": "1080p 30p SR off (control)",
+        "resolution": "1920x1080",
+        "codec": "H.264",
+        "fps": "30000/1001",
+        "duration_s": 4.0,
+        "bitrate_mbps": 22.6,
+        "right_edge_artifact": "none (R-G ~ +3.2)"
+      },
+      {
+        "file": "R0000266.MOV",
+        "mode": "3K 30p SR off",
+        "resolution": "3072x1728",
+        "codec": "H.264 High@L5.1",
+        "fps": "30000/1001",
+        "duration_s": 6.51,
+        "bitrate_mbps": 42.1,
+        "right_edge_artifact": "10px red/magenta stripe at x=3062..3071 (verified at t=1s/3s/5s)"
+      },
+      {
+        "file": "R0000267.MOV",
+        "mode": "3K 30p Sensor-Shift SR on",
+        "resolution": "3072x1728",
+        "codec": "H.264 High@L5.1",
+        "fps": "30000/1001",
+        "duration_s": 8.51,
+        "bitrate_mbps": 40.3,
+        "right_edge_artifact": "10px red/magenta stripe at x=3062..3071 (verified at t=1s/3s/5s)"
+      }
+    ]
+  },
+  "right_edge_fix_build": {
+    "tag": "12k",
+    "changes": {
+      "table_c_12_tot_w": "3136 -> 3126 (0x0c36, exact 6252 / 2)",
+      "ldiv_pf4_pc4_width": "1600 -> 1632 (0x0660, 1472 + 1632 = 3104 >= OX 24 + 3072 = 3096)"
+    },
+    "offline_verification": {
+      "unicorn_check_py": "15/15 groups (36 assertions) PASS on v1.20 & v1.21",
+      "vitest_movie3k": "2/2 PASS on v1.20 & v1.21",
+      "grmod_repo_check": "PASS (gr4-120, gr4-121, address tables)"
+    },
+    "pending_on_camera_checks": [
+      "Verify x=3056..3071 right edge is clean via tools/verify_3k_mov.py",
+      "Verify 3K 24p recording",
+      "Verify in-camera playback, AF/SR stability, and 3K/FHD/Still mode switching"
+    ]
+  }
+}

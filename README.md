@@ -33,14 +33,23 @@ ricoh-gr4-3k-mod/
 ├── README.md                      # Project overview & link to active GRMod 3K fork
 ├── README.zh-CN.md                # Chinese overview
 ├── docs/
-│   ├── DEV_LOG_2x2_v121.md        # Complete Milestones 0–5 log (IMX571 ADC ladder, 12a–12k matrix, 12j/12k analysis)
-│   ├── FEAT_4K_VIDEO.md           # Historical 4K/3K video pipeline reverse-engineering notes
-│   ├── FEAT_4K_K3_PORT_HEVC.md    # Historical K-3 III / HEVC investigation notes
+│   ├── DEV_LOG_2x2_v121.md                # Complete Milestones 0–5 log (IMX571 ADC ladder, 12a–12k matrix, 12j/12k analysis)
+│   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 x SyncSig timing & ImageMap struct reference
+│   ├── IMX571_CROSS_PLATFORM_REFERENCE.md # Pentax K-3 III v2.20, opal_imx571 (0-e-base), QHY268 & ToupTek comparison
+│   ├── FEAT_4K_VIDEO.md                   # Historical 4K/3K video pipeline reverse-engineering notes
+│   ├── FEAT_4K_K3_PORT_HEVC.md            # Historical K-3 III / HEVC investigation notes
 │   ├── v1.20_4K_STANDARD_MOD_REPORT.md
-│   └── releases/                  # Archived v1.2.0–v1.5.5 historical release notes
-├── src/video_4k/                  # Historical standalone Python patchers & verifiers (v1.1–v1.5)
-├── tools/                         # Firmware container, RTOS, and Linux analysis utilities
-└── analysis/                      # Static analysis manifests, symbol tables, and audit reports
+│   └── releases/                          # Archived v1.2.0–v1.5.5 historical release notes
+├── tools/
+│   ├── verify_3k_mov.py                   # CLI .MOV verifier (drop-frame, Dual-Tile seam, right-edge chroma scan)
+│   ├── reverse/                           # Curated read-only Capstone/ARM scripts for GR IV ImageMap & SLVS-EC
+│   └── fw_container.py / *_analyzer.py    # Firmware container, RTOS, and Linux analysis utilities
+├── analysis/
+│   ├── 3k_hardware_verification.json      # Structured 12j hardware .MOV metrics & 12k verification checklist
+│   └── *.json / *.md / *.csv              # Static analysis manifests, symbol tables, and audit reports
+├── archive/
+│   └── README.md                          # Index of local-only gitignored firmware/RTOS/3rd-party binary archive
+└── src/video_4k/                          # Historical standalone Python patchers & verifiers (v1.1–v1.5)
 ```
 
 ## Development Log & Lessons Learned

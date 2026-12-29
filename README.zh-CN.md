@@ -33,14 +33,23 @@ ricoh-gr4-3k-mod/
 ├── README.md                      # 英文说明（指向 GRMod Fork 3K 分支）
 ├── README.zh-CN.md                # 中文说明
 ├── docs/
-│   ├── DEV_LOG_2x2_v121.md        # 完整开发日志（Milestone 0–5：IMX571 ADC 位深阶梯、12a–12k 实测矩阵与 12j/12k 剖析）
-│   ├── FEAT_4K_VIDEO.md           # 早期 4K/3K 视频管线逆向记录
-│   ├── FEAT_4K_K3_PORT_HEVC.md    # 早期 K-3 III / HEVC 调研笔记
+│   ├── DEV_LOG_2x2_v121.md                # 完整开发日志（Milestone 0–5：IMX571 ADC 位深阶梯、12a–12k 实测矩阵与 12j/12k 剖析）
+│   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 × SyncSig 时序与 ImageMap 结构体手册
+│   ├── IMX571_CROSS_PLATFORM_REFERENCE.md # Pentax K-3 III v2.20、opal_imx571 (0-e-base)、QHY268 与 ToupTek 对照
+│   ├── FEAT_4K_VIDEO.md                   # 早期 4K/3K 视频管线逆向记录
+│   ├── FEAT_4K_K3_PORT_HEVC.md            # 早期 K-3 III / HEVC 调研笔记
 │   ├── v1.20_4K_STANDARD_MOD_REPORT.md
-│   └── releases/                  # 历史版本发布说明归档（v1.2.0–v1.5.5）
-├── src/video_4k/                  # 历史独立 Python 补丁与校验脚本（v1.1–v1.5）
-├── tools/                         # 固件解包、RTOS 与 Linux 分析脚本
-└── analysis/                      # 静态分析清单、符号表与审计报告
+│   └── releases/                          # 历史版本发布说明归档（v1.2.0–v1.5.5）
+├── tools/
+│   ├── verify_3k_mov.py                   # 实拍 .MOV 质检脚本（丢帧检测、Dual-Tile 中缝与右边缘色偏扫描）
+│   ├── reverse/                           # GR IV ImageMap / SLVS-EC 只读逆向分析脚本集合
+│   └── fw_container.py / *_analyzer.py    # 固件解包、RTOS 与 Linux 分析脚本
+├── analysis/
+│   ├── 3k_hardware_verification.json      # 12j 实拍 .MOV 量化指标与 12k 待复核清单
+│   └── *.json / *.md / *.csv              # 静态分析清单、符号表与审计报告
+├── archive/
+│   └── README.md                          # 本地私有二进制归档目录说明（固件/RTOS/第三方驱动均由 .gitignore 排除，不推送 GitHub）
+└── src/video_4k/                          # 历史独立 Python 补丁与校验脚本（v1.1–v1.5）
 ```
 
 ## 开发日志与经验教训

@@ -30,3 +30,10 @@ Thumbs.db
 *.swo
 .vscode/
 .idea/
+
+# Local-only binary & proprietary research archive (never commit/push to GitHub)
+archive/*
+!archive/README.md
+*.rtos
+*.a
+*.o
