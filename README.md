@@ -26,20 +26,19 @@ Upstream [`Maxwooow/Ricoh-GRMod`](https://github.com/Maxwooow/Ricoh-GRMod) unloc
 | **Video Phase AF** | Active in FHD / 60p; intentionally omits 4K-specific `movie4kaf` (whose `4592×2584` PDSP coordinates do not match 2×2 `3072×1744`), falling back safely to stock contrast AF in 3K |
 | **GRMod Compatibility** | Strictly mutually exclusive with **Video Recording Enhancements (4K)** across core, metadata readback, and UI; verified compatible with **Movie Exposure Control**, HLG Photo, Battery %, HDR Gain Map, Direct Flash, and other GRMod patches |
 
-## Video Quality Comparison: 3K 2×2 vs. 4K 1.35× Crop vs. Stock 1080p 3×3
+## Video Quality Comparison: 3K 2×2 vs. 4K 1.35× Crop vs. Stock 1080p
 
-Full physics breakdown, ISO 6400 equal-area SNR simulation, and on-camera ABX test protocol: **[`docs/VIDEO_QUALITY_COMPARISON.md`](docs/VIDEO_QUALITY_COMPARISON.md)**.
+Confirmed against the **Sony IMX571BQR-C official datasheet**: `Readout mode 5` (`reg 0x0001 = 5`) is **true on-die Vertical 2/2-line + Horizontal 2/2-line Weighted Binning** (100% silicon area, zero skipped lines), whereas stock 1080p (`Readout mode 6`, `reg 0x0001 = 6`) uses **Vertical 1/3 subsampling + Horizontal 3 weighted binning** (33.3% silicon area). Full analysis: **[`docs/VIDEO_QUALITY_COMPARISON.md`](docs/VIDEO_QUALITY_COMPARISON.md)**.
 
-| Metric | 4K 1.35× Crop (`movie4k`) | 3K 2×2 Binning (`movie3k` / PR #97) | Stock 1080p 3×3 Subsampling |
+| Metric | 4K 1.35× Crop (`movie4k`) | 3K 2×2 Weighted Binning (`movie3k` / PR #97) | Stock 1080p (`Readout mode 6`) |
 | :--- | :--- | :--- | :--- |
-| **Readout → Output** | 1×1 (`~4608×2592`) → `3840×2160` | 2×2 `M6 (0x3d)` (`3072×1744`) → `3072×1728` | 3×3 skip (`2080×1170`) → `1920×1080` |
+| **IMX571 Hardware Mode** | 1×1 window (`~4608×2592`) → `3840×2160` | **Mode 5**: V 2/2 + H 2/2 weighted binning (`3072×1744 → 3072×1728`) | **Mode 6**: V 1/3 skip + H 3 weighted binning (`2080×1170 → 1920×1080`) |
+| **ADC Bit Depth** | 10-bit (`M6 0x3d`) | 10-bit (`M6 0x3d`) | 12-bit (`M10/M11 0x54`) |
 | **Equivalent FOV** | ~**37.8 mm** (1.35× crop) | **28 mm** (zero-crop full width) | **28 mm** (zero-crop full width) |
-| **Silicon Utilization** | **54.9%** (~M4/3 area) | **100%** (full APS-C 16:9; 25% if subsampled) | **11.1%** (88.9% discarded) |
-| **Peak Sharpness / Anti-Moiré** | **Best** (1.2× oversampling) | **Good** (2.56× pixels of 1080p, Box AA filter) | **Worst** (soft, heavy color moiré) |
-| **Low-Light SNR (ISO 6400 sim.)** | Moderate (**28.2 dB**) | **Best** (**31.2 dB**, +0.86 EV vs. 4K)* | Worst (**24.5 dB**) |
+| **Silicon Utilization** | **54.9%** (~M4/3 area) | **100%** (full APS-C 16:9, zero skipped lines) | **33.3%** (2/3 of vertical rows discarded) |
+| **Peak Sharpness / Anti-Moiré** | **Best** (1.2× oversampling) | **Strong** (2.56× pixels of 1080p, symmetric H+V weighted AA) | **Poor** (soft, heavy vertical moiré) |
+| **Low-Light Photon Advantage** | **+0.72 EV** vs. 1080p | **+1.58 EV** vs. 1080p (**+0.86 EV** / ~+2.6 dB over 4K) | Baseline (`1.0×`) |
 | **Rolling Shutter / Heat** | Highest (~2,600 lines) | Moderate (1,744 lines, ~33% less load) | Lowest (1,170 lines, 60p) |
-
-*Low-light and anti-moiré advantage assumes `M6 (0x3d)` executes true on-die 2×2 same-color binning rather than 2×2 subsampling (on-camera ABX verification protocol documented in [`docs/VIDEO_QUALITY_COMPARISON.md`](docs/VIDEO_QUALITY_COMPARISON.md)).
 
 ## Repository Structure
 
