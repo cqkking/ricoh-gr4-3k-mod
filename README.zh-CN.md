@@ -6,8 +6,8 @@
 > 当前可编译、可与其它 GRMod 补丁叠加打包的 **28mm 零裁切 3K UHD (`3072×1728`)** 固件补丁（同时支持 GR IV **v1.21 / v1.20**，已整合 **传感器防抖** 与 **FHD 相位对焦**，与 4K 补丁三层互斥）已迁移并维护在我的 GRMod Fork 仓库对应分支中：
 > - **GRMod Fork 仓库**：[`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
 > - **3K 活跃开发分支**：[`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
-> - **上游 Draft PR**：`Maxwooow/Ricoh-GRMod#97`（`feat/3k-2x2-zero-crop`，提交 `e19a7ca` + `0ed47a1`）
-> - **当前状态**：**真机 2×2 零裁切 3K 取得决定性突破！** GR IV v1.21 真机实测（`12j`）已实现干净的 2×2 10-bit 实时取景与原生 **`3072×1728` 29.97 fps（`40.3–42.1 Mbps`、零丢帧）** 录制（无防抖与物理传感器防抖均正常，Dual-Tile 中心接缝 `ΔRGB ≈ 0.1`）。最新版本（`12k`）已针对最右侧 10px 红边（`x = 3062..3071`）完成 `Table C[12]: 3136 → 3126` 与 `LDIV: 1600 → 1632` 修复并通过全量离线校验（待实机最终复核）。
+> - **上游 Draft PR**：[`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97)（`feat/3k-2x2-zero-crop`，HEAD `23f9361` / `12l`）
+> - **当前状态**：**真机 2×2 零裁切 3K 已验证（`12j`–`12l`）！** GR IV v1.21 实机已实现干净的 2×2 10-bit 实时取景与原生 **`3072×1728` 29.97 fps（`40.3–42.1 Mbps`、零丢帧）** 录制（物理传感器防抖正常、Dual-Tile 中缝 `ΔRGB ≈ 0.1`、`12k` 消除右边缘红边、`12l` 通过 `WINMODE=1` + `hcropZeroStub` 修复视频触控对焦画面纵向抬升）。**原生全时 2×2 相位对焦（`movie3kaf`）**正在独立分支 `exp/3k-phase-af-probe` 推进硬件验证，后续作为独立 PR 提交。
 >
 > *本仓库（`ricoh-gr4-3k-mod`）作为逆向研究记录、里程碑开发日志及历史独立探索（`v1.1`–`v1.5.x`）归档维护。早期独立版 `v1.5.x` 实机验证未通过，已由上述 GRMod 2×2 集成方案取代。*
 
@@ -26,6 +26,21 @@
 | **视频相位对焦（Phase AF）** | FHD / 60p 下完整启用相位对焦；3K（2×2 `3072×1744`）刻意不启用针对 4K 1×1 裁切（`4592×2584`）硬编码的 `movie4kaf`，在 3K 下安全回退原厂反差对焦以防 PDSP 越界卡死 |
 | **GRMod 生态兼容** | 与「视频录制增强 (4K)」在 Core、回读、UI 三层严格互斥；已实测与 **视频模式曝光控制**、HLG 照片、电量百分比、HDR Gain Map、直闪等补丁共存并通过 `selfcheck` |
 
+## 画质与成像原理对比：3K 2×2 vs. 4K 1.35× 裁切 vs. 原厂 1080p 3×3
+
+完整光学/传感器第一性原理拆解、ISO 6400 等面积信噪比仿真与 3 分钟实机 ABX 判定方案见：**[`docs/VIDEO_QUALITY_COMPARISON.zh-CN.md`](docs/VIDEO_QUALITY_COMPARISON.zh-CN.md)**（[English](docs/VIDEO_QUALITY_COMPARISON.md)）。
+
+| 评估维度 | 4K 1.35× 中心裁切 (`movie4k`) | 3K 2×2 同色合并 (`movie3k` / PR #97) | 原厂 1080p 3×3 跳采 |
+| :--- | :--- | :--- | :--- |
+| **传感器读出 → 输出** | 1×1 (`~4608×2592`) → `3840×2160` | 2×2 `M6 (0x3d)` (`3072×1744`) → `3072×1728` | 3×3 跳采 (`2080×1170`) → `1920×1080` |
+| **等效焦距与视场** | 约 **37.8 mm**（1.35× 裁切） | **28 mm**（零裁切全宽） | **28 mm**（零裁切全宽） |
+| **有效硅片利用率** | **54.9%**（接近 M4/3 面积） | **100%**（满血 APS-C 16:9；若为跳采则 25%） | **11.1%**（丢弃 88.9% 像素） |
+| **极限锐度 / 抗摩尔纹** | **最强**（1.2× 轻度超采） | **良好**（像素为 1080p 的 2.56 倍、盒式低通） | **最差**（发肉、严重彩色摩尔纹） |
+| **暗光高感（ISO 6400 仿真）** | 中等（**28.2 dB**） | **最强**（**31.2 dB**，进光量领先 4K +0.86 EV）* | 最差（**24.5 dB**） |
+| **果冻效应与发热** | 最高（读出 ~2600 行） | 中等（读出 1744 行，负载低约 33%） | 最低（读出 1170 行，支持 60p） |
+
+*注：3K 的暗光高感与抗摩尔纹优势建立在 `M6 (0x3d)` 为真 2×2 同色平均合并而非 2×2 跳采的前提上，实机 ABX 实证方法详见 [`docs/VIDEO_QUALITY_COMPARISON.zh-CN.md`](docs/VIDEO_QUALITY_COMPARISON.zh-CN.md)。
+
 ## 仓库目录结构
 
 ```text
@@ -33,6 +48,7 @@ ricoh-gr4-3k-mod/
 ├── README.md                      # 英文说明（指向 GRMod Fork 3K 分支）
 ├── README.zh-CN.md                # 中文说明
 ├── docs/
+│   ├── VIDEO_QUALITY_COMPARISON.zh-CN.md  # 3K 2×2 vs. 4K 1.35× 裁切 vs. 原厂 1080p 3×3 画质与成像原理对比（中/英双语）
 │   ├── DEV_LOG_2x2_v121.md                # 完整开发日志（Milestone 0–5：IMX571 ADC 位深阶梯、12a–12k 实测矩阵与 12j/12k 剖析）
 │   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 × SyncSig 时序与 ImageMap 结构体手册
 │   ├── IMX571_CROSS_PLATFORM_REFERENCE.md # Pentax K-3 III v2.20、opal_imx571 (0-e-base)、QHY268 与 ToupTek 对照

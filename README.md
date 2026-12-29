@@ -6,8 +6,8 @@
 > The active, buildable **Zero-Crop 28mm 3K UHD (`3072×1728`)** firmware patch (supporting GR IV **v1.21** & **v1.20**, bundled with **Sensor-Shift Movie SR** and **FHD Phase AF**, mutually exclusive with 4K) now lives in my forked GRMod branch:
 > - **Forked GRMod Repository**: [`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
 > - **Active 3K Branch**: [`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
-> - **Upstream Draft PR**: `Maxwooow/Ricoh-GRMod#97` (`feat/3k-2x2-zero-crop`, commits `e19a7ca` + `0ed47a1`)
-> - **Status**: **Hardware bring-up breakthrough achieved!** On real GR IV v1.21 hardware (`12j`), true 2×2 on-die 10-bit LiveView and native **`3072×1728` 29.97 fps (~41 Mbps, 0 dropped frames)** recording are working cleanly with both SR off and SR on (Dual-Tile center seam `ΔRGB ≈ 0.1`). The latest revision (`12k`) fixes a 10-pixel right-edge red stripe (`x = 3062..3071`) via `Table C[12]: 3136 → 3126` and `LDIV: 1600 → 1632` (100% offline-verified across `v1.20` & `v1.21`, pending final on-camera confirmation).
+> - **Upstream Draft PR**: [`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97) (`feat/3k-2x2-zero-crop`, HEAD `23f9361` / `12l`)
+> - **Status**: **Hardware bring-up verified (`12j`–`12l`)!** On real GR IV v1.21 hardware, true 2×2 on-die 10-bit LiveView and native **`3072×1728` 29.97 fps (~41 Mbps, 0 dropped frames)** recording work cleanly with both SR off and SR on (Dual-Tile center seam `ΔRGB ≈ 0.1`, right-edge chroma stripe resolved in `12k`, and video Touch-AF vertical frame shift resolved in `12l` via `WINMODE=1` + `hcropZeroStub`). **Native full-time 2×2 Phase AF (`movie3kaf`)** is being developed separately on `exp/3k-phase-af-probe` for a dedicated follow-up PR.
 >
 > *This repository (`ricoh-gr4-3k-mod`) serves as the reverse-engineering research hub, development log, and historical archive (`v1.1`–`v1.5.x`). Legacy standalone `v1.5.x` builds failed hardware verification and are superseded by the GRMod 2×2 integration above.*
 
@@ -26,6 +26,21 @@ Upstream [`Maxwooow/Ricoh-GRMod`](https://github.com/Maxwooow/Ricoh-GRMod) unloc
 | **Video Phase AF** | Active in FHD / 60p; intentionally omits 4K-specific `movie4kaf` (whose `4592×2584` PDSP coordinates do not match 2×2 `3072×1744`), falling back safely to stock contrast AF in 3K |
 | **GRMod Compatibility** | Strictly mutually exclusive with **Video Recording Enhancements (4K)** across core, metadata readback, and UI; verified compatible with **Movie Exposure Control**, HLG Photo, Battery %, HDR Gain Map, Direct Flash, and other GRMod patches |
 
+## Video Quality Comparison: 3K 2×2 vs. 4K 1.35× Crop vs. Stock 1080p 3×3
+
+Full physics breakdown, ISO 6400 equal-area SNR simulation, and on-camera ABX test protocol: **[`docs/VIDEO_QUALITY_COMPARISON.md`](docs/VIDEO_QUALITY_COMPARISON.md)**.
+
+| Metric | 4K 1.35× Crop (`movie4k`) | 3K 2×2 Binning (`movie3k` / PR #97) | Stock 1080p 3×3 Subsampling |
+| :--- | :--- | :--- | :--- |
+| **Readout → Output** | 1×1 (`~4608×2592`) → `3840×2160` | 2×2 `M6 (0x3d)` (`3072×1744`) → `3072×1728` | 3×3 skip (`2080×1170`) → `1920×1080` |
+| **Equivalent FOV** | ~**37.8 mm** (1.35× crop) | **28 mm** (zero-crop full width) | **28 mm** (zero-crop full width) |
+| **Silicon Utilization** | **54.9%** (~M4/3 area) | **100%** (full APS-C 16:9; 25% if subsampled) | **11.1%** (88.9% discarded) |
+| **Peak Sharpness / Anti-Moiré** | **Best** (1.2× oversampling) | **Good** (2.56× pixels of 1080p, Box AA filter) | **Worst** (soft, heavy color moiré) |
+| **Low-Light SNR (ISO 6400 sim.)** | Moderate (**28.2 dB**) | **Best** (**31.2 dB**, +0.86 EV vs. 4K)* | Worst (**24.5 dB**) |
+| **Rolling Shutter / Heat** | Highest (~2,600 lines) | Moderate (1,744 lines, ~33% less load) | Lowest (1,170 lines, 60p) |
+
+*Low-light and anti-moiré advantage assumes `M6 (0x3d)` executes true on-die 2×2 same-color binning rather than 2×2 subsampling (on-camera ABX verification protocol documented in [`docs/VIDEO_QUALITY_COMPARISON.md`](docs/VIDEO_QUALITY_COMPARISON.md)).
+
 ## Repository Structure
 
 ```text
@@ -33,6 +48,7 @@ ricoh-gr4-3k-mod/
 ├── README.md                      # Project overview & link to active GRMod 3K fork
 ├── README.zh-CN.md                # Chinese overview
 ├── docs/
+│   ├── VIDEO_QUALITY_COMPARISON.md        # 3K 2×2 vs. 4K 1.35× crop vs. Stock 1080p 3×3 image quality & sensor analysis (EN / ZH)
 │   ├── DEV_LOG_2x2_v121.md                # Complete Milestones 0–5 log (IMX571 ADC ladder, 12a–12k matrix, 12j/12k analysis)
 │   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 x SyncSig timing & ImageMap struct reference
 │   ├── IMX571_CROSS_PLATFORM_REFERENCE.md # Pentax K-3 III v2.20, opal_imx571 (0-e-base), QHY268 & ToupTek comparison
