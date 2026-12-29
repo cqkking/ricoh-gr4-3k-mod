@@ -6,20 +6,21 @@
 > 当前可编译、可与其它 GRMod 补丁叠加打包的 **28mm 零裁切 3K UHD (`3072×1728`)** 固件补丁（同时支持 GR IV **v1.21 / v1.20**，已整合 **传感器防抖** 与 **FHD 相位对焦**，与 4K 补丁三层互斥）已迁移并维护在我的 GRMod Fork 仓库对应分支中：
 > - **GRMod Fork 仓库**：[`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
 > - **3K 活跃开发分支**：[`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
-> - **当前状态**：活跃实机调通阶段（`feat/3k-2x2-zero-crop` 提交 `a95239a`）。`bisect`（3×3）实测 100% 干净；`12a` 已点亮 28mm 2×2 实景；`12e` 证伪 14-bit 假说；**`12f`（`SyncSig 0x1f XHS 680 → 782 @ 32.63 fps`）已完成双版本 15 组（36 断言）Unicorn 仿真与单测打包，待实机验证**（`12g` `M0A/M0B + f4=2` 备选方案已离线审计就绪）。
+> - **上游 Draft PR**：`Maxwooow/Ricoh-GRMod#97`（`feat/3k-2x2-zero-crop`，提交 `e19a7ca` + `0ed47a1`）
+> - **当前状态**：**真机 2×2 零裁切 3K 取得决定性突破！** GR IV v1.21 真机实测（`12j`）已实现干净的 2×2 10-bit 实时取景与原生 **`3072×1728` 29.97 fps（`40.3–42.1 Mbps`、零丢帧）** 录制（无防抖与物理传感器防抖均正常，Dual-Tile 中心接缝 `ΔRGB ≈ 0.1`）。最新版本（`12k`）已针对最右侧 10px 红边（`x = 3062..3071`）完成 `Table C[12]: 3136 → 3126` 与 `LDIV: 1600 → 1632` 修复并通过全量离线校验（待实机最终复核）。
 >
 > *本仓库（`ricoh-gr4-3k-mod`）作为逆向研究记录、里程碑开发日志及历史独立探索（`v1.1`–`v1.5.x`）归档维护。早期独立版 `v1.5.x` 实机验证未通过，已由上述 GRMod 2×2 集成方案取代。*
 
 ## 为什么做 2×2 全宽零裁切 3K？
 
-上游 [`Maxwooow/Ricoh-GRMod`](https://github.com/Maxwooow/Ricoh-GRMod) 开启了原厂 4K（`3840×2160`）管线，采用 IMX571 中心 1×1 裁切读出（`4592×2584`，视角约 1.35× 裁切）。本项目探索互补方向：直接驱动 **Sony IMX571BQR 片上原生 2×2 全宽 12-bit 读出（`Readout mode 5`：`3122×2084 @ 37.55 fps`）** 接入 `3072×1728` H.264 录制管线，在避免 1080p 插值拉大的同时，**完整保留 28mm APS-C 广角视野**。
+上游 [`Maxwooow/Ricoh-GRMod`](https://github.com/Maxwooow/Ricoh-GRMod) 开启了原厂 4K（`3840×2160`）管线，采用 IMX571 中心 1×1 裁切读出（`4592×2584`，视角约 1.35× 裁切）。本项目探索互补方向：直接驱动 **Sony IMX571BQR 片上原生 2×2 全宽 10-bit 读出（`GR4_mode 5`：`M6 0x3d` / `0-e-base`，原厂 `SyncSig 0x1f XHS=680, VMAX=2116, 37.53 fps`）** 接入 `3072×1728` H.264 录制管线，在避免 1080p 插值拉大的同时，**完整保留 28mm APS-C 广角视野**。
 
 ## [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop) 核心特性
 
 | 模块 | 实现说明 |
 | :--- | :--- |
 | **支持基线固件** | 理光 GR IV **v1.21** 与 **v1.20**（`fwdc248b.bin`） |
-| **传感器与取景（Step A）** | IMX571BQR `Readout mode 5`（`M2/M8` 12-bit 2×2 全宽 `3122×2084 @ 32.63 fps`、`SyncSig 0x1f XHS=782`、`SLVS-EC #4`）接入 Map `0x12`（总宽 `3136×1760`、有效 `3072×1744`、Dual-Tile `1536` / SRO `1600+1472`、`OX = 24`、`Win0 = 349`、`H_start = 0`、`V_start = 162`、2×2 OB 与 AE/AWB 网格、2×2 像素间距） |
+| **传感器与取景（Step A）** | IMX571BQR `GR4_mode 5` 路由至 **10-bit `M6`（`0x0002 = 0x3d`，仅对 mode 5 恢复 `0x5a/5b=150, 0x62/63=492`，与 Sony `0-e-base` 92/92 共有寄存器字节一致）** + 原厂 `SyncSig 0x1f`（`XHS=680, VMAX=2116`）+ 原厂 10-bit `SLVS-EC #1`（`0x3ff0`），接入 Map `0x12`（`Table C[12] = 3126`、`LDIV = 1632`、Dual-Tile `1472+1632=3104`、有效 `3072×1744`、`OX = 24`、`Win0 = 349`、2×2 OB 与 AE/AWB 网格、2×2 像素间距） |
 | **3K H.264 录制（Step B）** | `3072×1728`（`movie_size = 3`）、严格对齐 Y/UV 缓冲（`0x510000` + `0x288000` = `0x798000`）、Milbeaut VPU `0x0d -> 0x530fbea4`（`192×108` 宏块 / `0x5100`）、真实码控（基准 `40,000 kbps`：30p 40M/48M、24p 32M/38.4M）；选 `60p` 自动回落原厂 FHD |
 | **传感器防抖（Sensor SR）** | 影片菜单 `[Movie SR]` 变为 `[关闭]` / `[传感器SR]`，彻底消除原厂电子防抖 10% 裁切余量，实现真正的 28mm 零裁切与五轴物理防抖 |
 | **视频相位对焦（Phase AF）** | FHD / 60p 下完整启用相位对焦；3K（2×2 `3072×1744`）刻意不启用针对 4K 1×1 裁切（`4592×2584`）硬编码的 `movie4kaf`，在 3K 下安全回退原厂反差对焦以防 PDSP 越界卡死 |
@@ -32,7 +33,7 @@ ricoh-gr4-3k-mod/
 ├── README.md                      # 英文说明（指向 GRMod Fork 3K 分支）
 ├── README.zh-CN.md                # 中文说明
 ├── docs/
-│   ├── DEV_LOG_2x2_v121.md        # 当前活跃开发日志（Milestone 0–4 完整记录与实机二分排障）
+│   ├── DEV_LOG_2x2_v121.md        # 完整开发日志（Milestone 0–5：IMX571 ADC 位深阶梯、12a–12k 实测矩阵与 12j/12k 剖析）
 │   ├── FEAT_4K_VIDEO.md           # 早期 4K/3K 视频管线逆向记录
 │   ├── FEAT_4K_K3_PORT_HEVC.md    # 早期 K-3 III / HEVC 调研笔记
 │   ├── v1.20_4K_STANDARD_MOD_REPORT.md
@@ -47,7 +48,9 @@ ricoh-gr4-3k-mod/
 完整逆向过程与踩坑记录见 [`docs/DEV_LOG_2x2_v121.md`](docs/DEV_LOG_2x2_v121.md)：
 - **Milestone 0**：确认 Sony IMX571BQR `Readout mode 5` 2×2 全宽读出，并与 GR IV v1.21 `M0A/M0B` 完成 92/92 共有寄存器零差异核验。
 - **Milestone 1–2**：拆解 `UpdateCisMode`、`ImageMapParameterSettingLiveViewKb636`、双 Tile 几何与独立 Step A 构建。
-- **Milestone 3–3.1**：将 Step A + Step B、传感器防抖与 FHD 相位对焦整合至 [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)，完成三层 3K/4K 互斥校验与单文件 `GRMod-0.9.10-3k.exe` 构建。
+- **Milestone 3–3.1**：将 Step A + Step B、传感器防抖与 FHD 相位对焦整合至 [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)，完成三层 3K/4K 互斥校验。
+- **Milestone 4**：实机二分排障（`bisect` 3×3 干净、`12a`–`12f`）、Unicorn ARM 仿真测试套件与全结构体离线审计。
+- **Milestone 5**：**10-bit `0-e-base` 决定性突破（IMX571 ADC 位深 ↔ `reg 0x0002` ↔ `SyncSig XHS` 阶梯）**、`12j` 真机 2×2 3K 实时取景与 `3072×1728` 实拍跑通（`40.3–42.1 Mbps`、0 丢帧）、`12k` 右侧 10px 红边根因修复（`Table C[12]=3126`, `LDIV=1632`），以及上游 Draft PR `Maxwooow/Ricoh-GRMod#97`。
 
 ## 开源协议
 
