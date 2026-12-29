@@ -15,6 +15,11 @@ Confirmed against the **Sony IMX571BQR-C official datasheet** and GR IV RTOS `IM
 - **Low-Light / True 28mm Framing / Overall Daily Balance**: **3K 2×2 Weighted Binning (`movie3k` / PR #97)** leads with 100% APS-C 16:9 silicon utilization (**+0.86 EV** total light over 4K, **+1.58 EV** over stock 1080p), symmetric H+V on-die weighted anti-aliasing, ~33% lower readout load than 4K, and zero-crop 28 mm FOV.
 - **Both 4K 1.35× and 3K 2×2 decisively outperform Stock 1080p**, whose vertical 1/3 line-skipping loses 2/3 of total light and triggers severe vertical moiré on an OLPF-less sensor.
 
+
+![Ricoh GR IV IMX571BQR Video Readout Modes Simulation](assets/imx571_video_modes_comparison.png)
+
+> **Reproduce locally**: `python3 tools/imx571_readout_sim.py --iso 6400 --out docs/assets/imx571_video_modes_comparison.png` (requires `numpy`, `pillow`, `matplotlib`; models optical PSF without OLPF → RGGB Bayer mosaic → Poisson shot noise + dual-gain read noise `3.3e⁻ / 1.5e⁻` → Mode 5 2×2 binning / Mode 6 V1/3 skip + H3 binning / 1×1 crop → bilinear demosaic → equal-area SNR).
+
 ## 1. Side-by-Side Comparison
 
 | Dimension | 4K 1.35× Center Crop (`movie4k`) | 3K 2×2 Weighted Binning (`movie3k` / PR #97) | Stock 1080p (`Readout mode 6`) |

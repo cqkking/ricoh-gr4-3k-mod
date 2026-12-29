@@ -40,6 +40,10 @@
 | **暗光总进光量优势** | 领先 1080p **+0.72 EV** | 领先 1080p **+1.58 EV**（领先 4K **+0.86 EV** / ~+2.6 dB） | 基线（`1.0×`） |
 | **果冻效应与发热** | 最高（读出 ~2600 行） | 中等（读出 1744 行，负载低约 33%） | 最低（读出 1170 行，支持 60p） |
 
+![理光 GR IV IMX571BQR 三种视频读出模式物理仿真对比](docs/assets/imx571_video_modes_comparison.png)
+
+*由 [`tools/imx571_readout_sim.py`](tools/imx571_readout_sim.py) 生成，可本地复现（`python3 tools/imx571_readout_sim.py --iso 6400 --out docs/assets/imx571_video_modes_comparison.png`）。*
+
 ## 仓库目录结构
 
 ```text
@@ -48,6 +52,7 @@ ricoh-gr4-3k-mod/
 ├── README.zh-CN.md                # 中文说明
 ├── docs/
 │   ├── VIDEO_QUALITY_COMPARISON.zh-CN.md  # 3K 2×2 vs. 4K 1.35× 裁切 vs. 原厂 1080p 3×3 画质与成像原理对比（中/英双语）
+│   ├── assets/                            # 物理仿真对比图（imx571_video_modes_comparison.png）
 │   ├── DEV_LOG_2x2_v121.md                # 完整开发日志（Milestone 0–5：IMX571 ADC 位深阶梯、12a–12k 实测矩阵与 12j/12k 剖析）
 │   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 × SyncSig 时序与 ImageMap 结构体手册
 │   ├── IMX571_CROSS_PLATFORM_REFERENCE.md # Pentax K-3 III v2.20、opal_imx571 (0-e-base)、QHY268 与 ToupTek 对照
@@ -56,6 +61,7 @@ ricoh-gr4-3k-mod/
 │   ├── v1.20_4K_STANDARD_MOD_REPORT.md
 │   └── releases/                          # 历史版本发布说明归档（v1.2.0–v1.5.5）
 ├── tools/
+│   ├── imx571_readout_sim.py              # IMX571 三模式物理画质仿真脚本（3K Mode 5 vs 4K 1.35× vs 1080p Mode 6）
 │   ├── verify_3k_mov.py                   # 实拍 .MOV 质检脚本（丢帧检测、Dual-Tile 中缝与右边缘色偏扫描）
 │   ├── reverse/                           # GR IV ImageMap / SLVS-EC 只读逆向分析脚本集合
 │   └── fw_container.py / *_analyzer.py    # 固件解包、RTOS 与 Linux 分析脚本

@@ -15,6 +15,11 @@
 - **暗光高感 / 28mm 零裁切构图 / 日常综合体验**：**3K 2×2 加权合并（`movie3k` / PR #97）**最优（100% 满血 APS-C 16:9 面积，总进光量领先 4K **+0.86 EV**、领先原厂 1080p **+1.58 EV**，水平+垂直双向片上加权抗混叠，读出带宽与发热比 4K 低约 33%）。
 - **4K 1.35× 与 3K 2×2 均全面碾压原厂 1080p**（后者因垂直 1/3 跳采损失 2/3 进光量，并在无低通滤镜镜头下产生明显垂直方向摩尔纹与锯齿）。
 
+
+![理光 GR IV IMX571BQR 三种视频读出模式物理仿真对比](assets/imx571_video_modes_comparison.png)
+
+> **本地复现命令**：`python3 tools/imx571_readout_sim.py --iso 6400 --out docs/assets/imx571_video_modes_comparison.png`（依赖 `numpy`、`pillow`、`matplotlib`；完整模拟无低通滤镜光学 PSF → RGGB Bayer 采样 → 泊松散粒噪声 + 双原生增益读出噪声 `3.3e⁻ / 1.5e⁻` → Mode 5 真 2×2 合并 / Mode 6 垂直 1/3 跳采+水平 3 合并 / 4K 1×1 裁切 → 去马赛克 → 等面积归一化 SNR）。
+
 ## 一、三者核心物理参数与画质横向对比
 
 | 评估维度 | 4K 1.35× 中心裁切 (`movie4k`) | 3K 2×2 加权合并 (`movie3k` / PR #97) | 原厂 1080p (`Readout mode 6`) |
