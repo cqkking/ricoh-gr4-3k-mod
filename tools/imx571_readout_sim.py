@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 """
-Sony IMX571BQR-C (Ricoh GR IV) 三种视频读出模式物理管线仿真对比工具
-====================================================================
-基于 Sony IMX571BQR-C 官方数据手册实证参数与 GR IV RTOS 寄存器定义，
-完整仿真三种读出模式在相同构图与等显示尺寸下的成像差异：
-  1. 4K 1.35x 中心裁切 (movie4k): 1x1 全像素读出 (~4608x2592 -> 3840x2160, 10-bit M6 0x3d, 54.9% 硅片)
-  2. 3K 2x2 加权合并 (Mode 5, reg 0x0001=5): V 2/2 + H 2/2 加权合并 (3072x1728, 10-bit M6 0x3d, 100% 硅片)
-  3. 原厂 1080p (Mode 6, reg 0x0001=6): V 1/3 跳采 + H 3 像素加权合并 (1920x1080, 12-bit M10/M11 0x54, 33.3% 硅片)
+Sony IMX571BQR-C (Ricoh GR IV) Video Readout Modes Physical Pipeline Simulator
+==============================================================================
+Based on the official Sony IMX571BQR-C datasheet specifications and GR IV RTOS
+register definitions, simulates three video readout modes under equal framing
+and normalized viewing size:
+  1. 4K 1.35x Center Crop (movie4k): 1x1 full-pixel (~4608x2592 -> 3840x2160, 10-bit M6 0x3d, 54.9% silicon)
+  2. 3K 2x2 Weighted Binning (Mode 5, reg 0x0001=5): V 2/2 + H 2/2 weighted binning (3072x1728, 10-bit M6 0x3d, 100% silicon)
+  3. Stock 1080p (Mode 6, reg 0x0001=6): V 1/3 subsampling + H 3 weighted binning (1920x1080, 12-bit M10/M11 0x54, 33.3% silicon)
 
-仿真管线:
-  光学 PSF (无低通滤镜 OLPF) -> RGGB Bayer 马赛克采样 -> 泊松光子散粒噪声 + 双原生增益读出噪声
-  -> 片上读出模式 (1x1 / Mode 5 加权合并 / Mode 6 垂直跳采+水平合并) -> 去马赛克 -> 等尺寸缩放与 SNR 分析
+Pipeline:
+  Optical PSF (no OLPF) -> RGGB Bayer mosaic -> Poisson shot noise + dual-native gain read noise
+  -> On-die readout (1x1 / Mode 5 weighted binning / Mode 6 V1/3 skip + H3 binning) -> Demosaic -> Equal-area SNR
 
-依赖:
+Dependencies:
   Python 3.9+, numpy, pillow, matplotlib
 
-用法示例 (WSL / Linux / Windows / macOS):
-  python3 tools/imx571_readout_sim.py
-  python3 tools/imx571_readout_sim.py --iso 3200 --out docs/assets/imx571_sim_iso3200.png
+Examples:
+  python3 tools/imx571_readout_sim.py --lang zh --out docs/assets/imx571_video_modes_comparison.png
+  python3 tools/imx571_readout_sim.py --lang en --out docs/assets/imx571_video_modes_comparison_en.png
 """
 
 from __future__ import annotations
@@ -36,8 +37,13 @@ import numpy as np
 from PIL import Image
 
 
-def configure_cjk_font() -> None:
-    """自动检测并注册可用的中文字体（兼容 WSL / Ubuntu / Debian / macOS / Windows）。"""
+def configure_fonts(lang: str) -> None:
+    """Configure fonts for Chinese (CJK auto-detect) or English (DejaVu Sans)."""
+    if lang == "en":
+        plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial", "Helvetica"]
+        plt.rcParams["axes.unicode_minus"] = False
+        return
+
     candidates = [
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
@@ -83,7 +89,7 @@ def gaussian_blur_2d(img: np.ndarray, sigma: float) -> np.ndarray:
 
 
 def make_resolution_scene(n: int) -> np.ndarray:
-    """高分辨率光学测试场景: 西门子星标 + 右上横纹 (检测垂直跳采) + 右下竖纹 (检测水平合并)。"""
+    """High-res optical chart: Siemens star + top-right H-bars (V-skip test) + bottom-right V-bars (H-bin test)."""
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     u = (x / n) * 2 - 1
     v = (y / n) * 2 - 1
@@ -117,7 +123,7 @@ def make_resolution_scene(n: int) -> np.ndarray:
 
 
 def make_lowlight_scene(n: int) -> np.ndarray:
-    """暗光测试场景: 细节圆盘 + 18% 灰块 + 6% 暗部块。"""
+    """Low-light chart: textured disk + 18% middle gray patch + 6% deep shadow patch."""
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     u = x / n
     v = y / n
@@ -160,7 +166,7 @@ def add_sensor_noise(raw: np.ndarray, peak_electrons: float, read_noise_e: float
 
 
 def bayer_weighted_bin_2x2(raw: np.ndarray) -> np.ndarray:
-    """IMX571 Mode 5: 垂直 2/2 行 + 水平 2/2 列加权合并 (100% 硅片利用率；一阶等权同色平均模型)。"""
+    """IMX571 Mode 5: V 2/2-line + H 2/2-line weighted binning (100% silicon; 1st-order equal-weight model)."""
     h, w = raw.shape
     h4, w4 = (h // 4) * 4, (w // 4) * 4
     r = raw[:h4, :w4]
@@ -173,7 +179,7 @@ def bayer_weighted_bin_2x2(raw: np.ndarray) -> np.ndarray:
 
 
 def bayer_mode6_vskip3_hbin3(raw: np.ndarray) -> np.ndarray:
-    """IMX571 Mode 6 (原厂 1080p): 垂直 1/3 跳采 + 水平 3 像素加权合并 (33.3% 硅片利用率)。"""
+    """IMX571 Mode 6 (Stock 1080p): V 1/3 subsampling + H 3 weighted binning (33.3% silicon)."""
     h, w = raw.shape
     h6, w6 = (h // 6) * 6, (w // 6) * 6
     r = raw[:h6, :w6]
@@ -248,7 +254,7 @@ def run_pipeline(scene_fn, peak_e: float, rn_e: float, rng: np.random.Generator,
 
 
 def area_norm_snr_db(nat_lin: np.ndarray) -> float:
-    """下采样至 40x40 宏块消除去马赛克相关性偏差，再换算回等效 1080p 空间单元 SNR (dB)。"""
+    """Box-downsample to 40x40 macro-blocks to remove demosaic correlation, then scale to 1080p-equiv SNR (dB)."""
     common = resize_rgb_float(nat_lin, 40, Image.BOX)
     patch = common[int(0.16 * 40):int(0.40 * 40), int(0.63 * 40):int(0.89 * 40), 1]
     return float(20.0 * np.log10(np.mean(patch) / max(np.std(patch), 1e-6)) - 20.0 * np.log10(160.0 / 40.0))
@@ -260,20 +266,94 @@ def calc_snr_db(n_phys_px: float, e_per_px: np.ndarray, rn: np.ndarray) -> np.nd
     return 20.0 * np.log10(sig / noise)
 
 
+def get_labels(lang: str, iso: int, rn_e_ll: float) -> dict:
+    if lang == "en":
+        return {
+            "suptitle": "Ricoh GR IV (Sony IMX571BQR · No OLPF) Video Readout Modes Physical Simulation",
+            "subtitle": "Grounded in Sony IMX571BQR-C Datasheet · Mode 5 (V2/2 + H2/2 Weighted Binning) vs. 4K 1.35x Crop vs. Mode 6 (V1/3 Skip + H3 Binning)",
+            "titles": [
+                ("4K 1.35x Center Crop (1x1 Full-Pixel)", "4608x2592 -> 3840x2160 · 10-bit · 37.8mm", "#38bdf8"),
+                ("3K Mode 5 (V2/2 + H2/2 Weighted Binning)", "100% Silicon · 3072x1728 · 10-bit · 28mm", "#34d399"),
+                ("Stock 1080p Mode 6 (V1/3 Skip + H3 Bin)", "33.3% Silicon · 1920x1080 · 12-bit · 28mm", "#fb7185"),
+            ],
+            "row0_ylabel": "Scene A: Sharpness & 2D Moire\n(Top-R H-bars: V-skip / Bot-R V-bars: H-bin)",
+            "row0_badges": [
+                "Sharpest H+V · Minimal Moire",
+                "Symmetric H+V Weighted AA · Clean",
+                "Clean H · Heavy Vertical 1/3 Skip Moire",
+            ],
+            "row1_ylabel": f"Scene B: Low-Light Noise\n(ISO {iso} · RN {rn_e_ll:.1f}e-)",
+            "row1_badges": [
+                "Equal-Area SNR: {sv:.1f} dB (54.9% Area)",
+                "Equal-Area SNR: {sv:.1f} dB (100% Cleanest)",
+                "Equal-Area SNR: {sv:.1f} dB (33.3% Area)",
+            ],
+            "snr_labels": [
+                "3K Mode 5: V2/2+H2/2 Weighted Binning (100% Silicon · 3.00x Photons)",
+                "4K 1.35x Center Crop: 1x1 Full-Pixel (54.9% Silicon · 1.65x Photons)",
+                "Stock 1080p Mode 6: V1/3 Skip + H3 Bin (33.3% Silicon · 1.00x Photons)",
+            ],
+            "hcg_text": "IMX571 HCG\nDual-Gain Step",
+            "snr_ylabel": "Equal-Area Equivalent SNR (dB)",
+            "snr_title": "IMX571BQR Normalized Full-Frame SNR Curve (18% Gray · Shot-Noise Model)",
+            "fov_title": "APS-C Effective FOV & Silicon Utilization",
+            "fov_full": "Full APS-C 3:2 Sensor (23.3 x 15.5 mm)",
+            "fov_3k": "3K Mode 5 (28mm Zero-Crop)\nEffective Silicon: 100% (3.00x Photons)",
+            "fov_4k": "4K 1.35x Crop\n~37.8mm Equiv.\nSilicon: 54.9% (1.65x)",
+            "fov_hd": "Stock 1080p Mode 6: 28mm FOV, V 1/3 Skip -> 33.3% Silicon",
+        }
+    return {
+        "suptitle": "理光 GR IV (Sony IMX571BQR · 无低通滤镜) 三种视频读出模式物理管线仿真对比",
+        "subtitle": "对照 Sony IMX571BQR-C 官方数据手册实证参数 · Mode 5 (V2/2+H2/2 加权合并) vs 4K 1.35x 裁切 vs Mode 6 (V1/3 跳采+H3 加权合并)",
+        "titles": [
+            ("4K 1.35x 中心裁切 (1x1 全像素)", "4608x2592 -> 3840x2160 · 10-bit · 37.8mm", "#38bdf8"),
+            ("3K Mode 5 (V2/2 + H2/2 加权合并)", "100% 硅片 · 3072x1728 · 10-bit · 28mm", "#34d399"),
+            ("原厂 1080p Mode 6 (V1/3 跳采 + H3 合并)", "33.3% 硅片 · 1920x1080 · 12-bit · 28mm", "#fb7185"),
+        ],
+        "row0_ylabel": "场景 A: 锐度与双向摩尔纹\n(右上横纹测垂直跳采 / 右下竖纹测水平)",
+        "row0_badges": [
+            "双向最锐 · 几乎零摩尔纹",
+            "双向加权抗混叠 · 画面干净",
+            "水平较稳 · 垂直 1/3 跳采严重摩尔纹",
+        ],
+        "row1_ylabel": f"场景 B: 暗光高感噪点\n(ISO {iso} · RN {rn_e_ll:.1f}e-)",
+        "row1_badges": [
+            "等面积 SNR: {sv:.1f} dB (54.9% 面积)",
+            "等面积 SNR: {sv:.1f} dB (100% 满血最净)",
+            "等面积 SNR: {sv:.1f} dB (33.3% 面积)",
+        ],
+        "snr_labels": [
+            "3K Mode 5: V2/2+H2/2 加权合并 (100% 硅片 · 3.00x 光子)",
+            "4K 1.35x 中心裁切: 1x1 全像素 (54.9% 硅片 · 1.65x 光子)",
+            "原厂 1080p Mode 6: V1/3 跳采+H3 合并 (33.3% 硅片 · 1.00x 光子)",
+        ],
+        "hcg_text": "IMX571 HCG\n高转换增益拐点",
+        "snr_ylabel": "等面积等效信噪比 SNR (dB)",
+        "snr_title": "IMX571BQR 等显示尺寸整帧信噪比曲线 (18% 中灰 · 散粒噪声模型)",
+        "fov_title": "APS-C 有效视场与硅片利用率",
+        "fov_full": "APS-C 3:2 全传感器 (23.3x15.5mm)",
+        "fov_3k": "3K Mode 5 (28mm 零裁切)\n有效硅片: 100% (3.00x 光子)",
+        "fov_4k": "4K 1.35x 裁切\n等效 37.8mm\n有效硅片: 54.9% (1.65x)",
+        "fov_hd": "原厂 1080p Mode 6: 28mm 视场, 垂直 1/3 跳采 -> 33.3% 硅片",
+    }
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Sony IMX571BQR-C (Ricoh GR IV) 三种视频读出模式物理管线仿真对比工具")
-    parser.add_argument("--iso", type=int, default=6400, help="暗光对比场景模拟 ISO (默认 6400)")
-    parser.add_argument("--fwc", type=float, default=50000.0, help="基准 ISO 100 满阱电子数 (默认 50000 e-)")
-    parser.add_argument("--seed", type=int, default=42, help="随机种子 (默认 42)")
-    parser.add_argument("--dpi", type=int, default=180, help="输出图像 DPI (默认 180)")
-    parser.add_argument("--out", type=str, default="imx571_video_modes_comparison.png", help="输出 PNG 路径")
+    parser = argparse.ArgumentParser(description="Sony IMX571BQR-C (Ricoh GR IV) Video Readout Modes Physical Simulator")
+    parser.add_argument("--lang", choices=["zh", "en"], default="zh", help="Label language: zh or en (default: zh)")
+    parser.add_argument("--iso", type=int, default=6400, help="Simulated low-light ISO (default: 6400)")
+    parser.add_argument("--fwc", type=float, default=50000.0, help="Base ISO 100 full-well capacity in e- (default: 50000)")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
+    parser.add_argument("--dpi", type=int, default=180, help="Output PNG DPI (default: 180)")
+    parser.add_argument("--out", type=str, default="imx571_video_modes_comparison.png", help="Output PNG path")
     args = parser.parse_args()
 
-    configure_cjk_font()
+    configure_fonts(args.lang)
     rng = np.random.default_rng(args.seed)
 
     peak_e_ll = args.fwc * (100.0 / max(args.iso, 100))
     rn_e_ll = 1.5 if args.iso >= 800 else 3.3
+    lbl = get_labels(args.lang, args.iso, rn_e_ll)
 
     (res_4k, res_3k, res_hd), _ = run_pipeline(make_resolution_scene, peak_e=args.fwc, rn_e=3.3, rng=rng, gamma_encode=False)
     (ll_4k, ll_3k, ll_hd), (nat_4k_ll, nat_3k_ll, nat_hd_ll) = run_pipeline(
@@ -283,12 +363,11 @@ def main() -> int:
     snr_4k = area_norm_snr_db(nat_4k_ll)
     snr_3k = area_norm_snr_db(nat_3k_ll)
     snr_hd = area_norm_snr_db(nat_hd_ll)
-    print(f"ISO {args.iso} 等面积归一化 SNR: 3K Mode 5={snr_3k:.1f} dB, 4K 1.35x={snr_4k:.1f} dB, 1080p Mode 6={snr_hd:.1f} dB")
+    print(f"[{args.lang}] ISO {args.iso} equal-area SNR: 3K Mode 5={snr_3k:.1f} dB, 4K 1.35x={snr_4k:.1f} dB, 1080p Mode 6={snr_hd:.1f} dB")
 
     isos = np.array([100, 200, 400, 800, 1600, 3200, 6400, 12800])
     e_per_px = (0.18 * args.fwc) * (100.0 / isos)
     rn = np.where(isos >= 800, 1.5, 3.3)
-    # 物理像元数/1080p等效显示像素: 3K 100% (10.24), 4K 54.9% (5.62), 1080p Mode 6 33.3% (3.41)
     snr_curve_3k = calc_snr_db(10.24, e_per_px, rn)
     snr_curve_4k = calc_snr_db(10.24 * 0.549, e_per_px, rn)
     snr_curve_hd = calc_snr_db(10.24 / 3.0, e_per_px, rn)
@@ -297,30 +376,22 @@ def main() -> int:
     gs = fig.add_gridspec(3, 3, height_ratios=[1.08, 1.08, 1.05], hspace=0.35, wspace=0.14,
                           left=0.055, right=0.965, top=0.865, bottom=0.055)
 
-    fig.suptitle("理光 GR IV (Sony IMX571BQR · 无低通滤镜) 三种视频读出模式物理管线仿真对比",
-                 fontsize=16.5, fontweight="bold", color="#f0f4f8", y=0.972)
-    fig.text(0.5, 0.936,
-             "对照 Sony IMX571BQR-C 官方数据手册实证参数 · Mode 5 (V2/2+H2/2 加权合并) vs 4K 1.35x 裁切 vs Mode 6 (V1/3 跳采+H3 加权合并)",
-             ha="center", fontsize=10.3, color="#94a3b8")
+    fig.suptitle(lbl["suptitle"], fontsize=16.0 if args.lang == "en" else 16.5, fontweight="bold", color="#f0f4f8", y=0.972)
+    fig.text(0.5, 0.936, lbl["subtitle"], ha="center", fontsize=10.0 if args.lang == "en" else 10.3, color="#94a3b8")
 
-    titles = [
-        ("4K 1.35x 中心裁切 (1x1 全像素)", "4608x2592 -> 3840x2160 · 10-bit · 37.8mm", "#38bdf8"),
-        ("3K Mode 5 (V2/2 + H2/2 加权合并)", "100% 硅片 · 3072x1728 · 10-bit · 28mm", "#34d399"),
-        ("原厂 1080p Mode 6 (V1/3 跳采 + H3 合并)", "33.3% 硅片 · 1920x1080 · 12-bit · 28mm", "#fb7185"),
-    ]
+    titles = lbl["titles"]
 
     for i, (img, (t1, t2, col)) in enumerate(zip([res_4k, res_3k, res_hd], titles)):
         ax = fig.add_subplot(gs[0, i])
         ax.imshow(img)
-        ax.set_title(f"{t1}\n{t2}", fontsize=11.0, fontweight="bold", color=col, pad=8)
+        ax.set_title(f"{t1}\n{t2}", fontsize=10.6 if args.lang == "en" else 11.0, fontweight="bold", color=col, pad=8)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_edgecolor(col); sp.set_linewidth(1.8)
         if i == 0:
-            ax.set_ylabel("场景 A: 锐度与双向摩尔纹\n(右上横纹测垂直跳采 / 右下竖纹测水平)", fontsize=9.8, color="#e2e8f0", fontweight="bold", labelpad=10)
-        badge = ["双向最锐 · 几乎零摩尔纹", "双向加权抗混叠 · 画面干净", "水平较稳 · 垂直 1/3 跳采严重摩尔纹"][i]
-        ax.text(0.5, 0.04, badge, transform=ax.transAxes, ha="center", va="bottom",
-                fontsize=9.1, fontweight="bold", color="#ffffff",
+            ax.set_ylabel(lbl["row0_ylabel"], fontsize=9.4 if args.lang == "en" else 9.8, color="#e2e8f0", fontweight="bold", labelpad=10)
+        ax.text(0.5, 0.04, lbl["row0_badges"][i], transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=8.8 if args.lang == "en" else 9.1, fontweight="bold", color="#ffffff",
                 bbox=dict(boxstyle="round,pad=0.3", facecolor="#0f1117", edgecolor=col, alpha=0.88))
 
     for i, (img, (_, _, col), sv) in enumerate(zip([ll_4k, ll_3k, ll_hd], titles, [snr_4k, snr_3k, snr_hd])):
@@ -330,23 +401,18 @@ def main() -> int:
         for sp in ax.spines.values():
             sp.set_edgecolor(col); sp.set_linewidth(1.8)
         if i == 0:
-            ax.set_ylabel(f"场景 B: 暗光高感噪点\n(ISO {args.iso} · RN {rn_e_ll:.1f}e-)", fontsize=10.5, color="#e2e8f0", fontweight="bold", labelpad=10)
-        badge = [
-            f"等面积 SNR: {sv:.1f} dB (54.9% 面积)",
-            f"等面积 SNR: {sv:.1f} dB (100% 满血最净)",
-            f"等面积 SNR: {sv:.1f} dB (33.3% 面积)",
-        ][i]
-        ax.text(0.5, 0.04, badge, transform=ax.transAxes, ha="center", va="bottom",
-                fontsize=9.1, fontweight="bold", color="#ffffff",
+            ax.set_ylabel(lbl["row1_ylabel"], fontsize=10.2 if args.lang == "en" else 10.5, color="#e2e8f0", fontweight="bold", labelpad=10)
+        ax.text(0.5, 0.04, lbl["row1_badges"][i].format(sv=sv), transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=8.8 if args.lang == "en" else 9.1, fontweight="bold", color="#ffffff",
                 bbox=dict(boxstyle="round,pad=0.3", facecolor="#0f1117", edgecolor=col, alpha=0.88))
 
     ax_snr = fig.add_subplot(gs[2, 0:2], facecolor="#161a23")
     x_idx = np.arange(len(isos))
-    ax_snr.plot(x_idx, snr_curve_3k, "-o", color="#34d399", lw=2.6, ms=6, label="3K Mode 5: V2/2+H2/2 加权合并 (100% 硅片 · 3.00x 光子)")
-    ax_snr.plot(x_idx, snr_curve_4k, "-s", color="#38bdf8", lw=2.6, ms=6, label="4K 1.35x 中心裁切: 1x1 全像素 (54.9% 硅片 · 1.65x 光子)")
-    ax_snr.plot(x_idx, snr_curve_hd, "-^", color="#fb7185", lw=2.6, ms=6, label="原厂 1080p Mode 6: V1/3 跳采+H3 合并 (33.3% 硅片 · 1.00x 光子)")
+    ax_snr.plot(x_idx, snr_curve_3k, "-o", color="#34d399", lw=2.6, ms=6, label=lbl["snr_labels"][0])
+    ax_snr.plot(x_idx, snr_curve_4k, "-s", color="#38bdf8", lw=2.6, ms=6, label=lbl["snr_labels"][1])
+    ax_snr.plot(x_idx, snr_curve_hd, "-^", color="#fb7185", lw=2.6, ms=6, label=lbl["snr_labels"][2])
     ax_snr.axvline(3, color="#facc15", ls="--", lw=1.2, alpha=0.75)
-    ax_snr.text(3.08, 23.0, "IMX571 HCG\n高转换增益拐点", color="#facc15", fontsize=8.8, va="bottom")
+    ax_snr.text(3.08, 23.0, lbl["hcg_text"], color="#facc15", fontsize=8.8, va="bottom")
 
     ax_snr.annotate("+2.6 dB vs 4K (+0.86 EV)", xy=(5, snr_curve_3k[5]), xytext=(4.6, snr_curve_3k[5] + 4.5),
                     color="#34d399", fontsize=8.8, fontweight="bold",
@@ -359,10 +425,10 @@ def main() -> int:
     ax_snr.set_xticklabels([f"ISO {v}" for v in isos], color="#cbd5e1", fontsize=9.2)
     ax_snr.tick_params(axis="y", colors="#cbd5e1", labelsize=9.2)
     ax_snr.set_ylim(18, 54)
-    ax_snr.set_ylabel("等面积等效信噪比 SNR (dB)", color="#e2e8f0", fontsize=10.5, fontweight="bold")
-    ax_snr.set_title("IMX571BQR 等显示尺寸整帧信噪比曲线 (18% 中灰 · 散粒噪声模型)", color="#f0f4f8", fontsize=11.3, fontweight="bold", pad=8)
+    ax_snr.set_ylabel(lbl["snr_ylabel"], color="#e2e8f0", fontsize=10.5, fontweight="bold")
+    ax_snr.set_title(lbl["snr_title"], color="#f0f4f8", fontsize=11.0 if args.lang == "en" else 11.3, fontweight="bold", pad=8)
     ax_snr.grid(True, color="#2a3040", ls=":", lw=0.8)
-    ax_snr.legend(loc="lower left", facecolor="#0f1117", edgecolor="#334155", labelcolor="#e2e8f0", fontsize=8.8)
+    ax_snr.legend(loc="lower left", facecolor="#0f1117", edgecolor="#334155", labelcolor="#e2e8f0", fontsize=8.5 if args.lang == "en" else 8.8)
     for sp in ax_snr.spines.values():
         sp.set_edgecolor("#334155")
 
@@ -373,21 +439,21 @@ def main() -> int:
     ax_fov.set_xticks([]); ax_fov.set_yticks([])
     for sp in ax_fov.spines.values():
         sp.set_edgecolor("#334155")
-    ax_fov.set_title("APS-C 有效视场与硅片利用率", color="#f0f4f8", fontsize=11.3, fontweight="bold", pad=8)
+    ax_fov.set_title(lbl["fov_title"], color="#f0f4f8", fontsize=11.0 if args.lang == "en" else 11.3, fontweight="bold", pad=8)
 
     ax_fov.add_patch(patches.Rectangle((-11.65, -7.75), 23.3, 15.5, fill=True, facecolor="#1e293b", edgecolor="#64748b", lw=1.5, ls="--"))
-    ax_fov.text(0, 8.3, "APS-C 3:2 全传感器 (23.3x15.5mm)", ha="center", color="#94a3b8", fontsize=8.5)
+    ax_fov.text(0, 8.3, lbl["fov_full"], ha="center", color="#94a3b8", fontsize=8.4)
     ax_fov.add_patch(patches.Rectangle((-11.65, -6.55), 23.3, 13.1, fill=True, facecolor="#34d399", alpha=0.16, edgecolor="#34d399", lw=2.2))
-    ax_fov.text(-11.1, 6.0, "3K Mode 5 (28mm 零裁切)\n有效硅片: 100% (3.00x 光子)", color="#34d399", fontsize=8.4, fontweight="bold", va="top")
+    ax_fov.text(-11.1, 6.0, lbl["fov_3k"], color="#34d399", fontsize=8.2 if args.lang == "en" else 8.4, fontweight="bold", va="top")
     ax_fov.add_patch(patches.Rectangle((-8.63, -4.85), 17.26, 9.71, fill=True, facecolor="#38bdf8", alpha=0.22, edgecolor="#38bdf8", lw=2.2))
-    ax_fov.text(0, 0.0, "4K 1.35x 裁切\n等效 37.8mm\n有效硅片: 54.9% (1.65x)", ha="center", va="center", color="#38bdf8", fontsize=9.0, fontweight="bold")
-    ax_fov.text(0, -8.9, "原厂 1080p Mode 6: 28mm 视场, 垂直 1/3 跳采 -> 33.3% 硅片", ha="center", color="#fb7185", fontsize=8.0, fontweight="bold")
+    ax_fov.text(0, 0.0, lbl["fov_4k"], ha="center", va="center", color="#38bdf8", fontsize=8.8 if args.lang == "en" else 9.0, fontweight="bold")
+    ax_fov.text(0, -8.9, lbl["fov_hd"], ha="center", color="#fb7185", fontsize=7.6 if args.lang == "en" else 8.0, fontweight="bold")
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(out_path, dpi=args.dpi, facecolor=fig.get_facecolor())
     plt.close(fig)
-    print(f"已生成对比图: {out_path.resolve()}")
+    print(f"Saved: {out_path.resolve()}")
     return 0
 
 
