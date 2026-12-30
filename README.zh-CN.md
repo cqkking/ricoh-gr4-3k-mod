@@ -52,6 +52,7 @@ ricoh-gr4-3k-mod/
 ├── README.zh-CN.md                # 中文说明
 ├── docs/
 │   ├── VIDEO_QUALITY_COMPARISON.zh-CN.md  # 3K 2×2 vs. 4K 1.35× 裁切 vs. 原厂 1080p 3×3 画质与成像原理对比（中/英双语）
+│   ├── PHASE_AF_HARDWARE_STUDY.zh-CN.md   # IMX571 Mode 5（2×2）原生相位对焦四轮硬件实测报告（12m-probe1..4，中/英双语）
 │   ├── assets/                            # 物理仿真对比图（imx571_video_modes_comparison.png）
 │   ├── DEV_LOG_2x2_v121.md                # 完整开发日志（Milestone 0–5：IMX571 ADC 位深阶梯、12a–12k 实测矩阵与 12j/12k 剖析）
 │   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 × SyncSig 时序与 ImageMap 结构体手册

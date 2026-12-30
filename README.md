@@ -52,6 +52,7 @@ ricoh-gr4-3k-mod/
 ├── README.zh-CN.md                # Chinese overview
 ├── docs/
 │   ├── VIDEO_QUALITY_COMPARISON.md        # 3K 2×2 vs. 4K 1.35× crop vs. Stock 1080p 3×3 image quality & sensor analysis (EN / ZH)
+│   ├── PHASE_AF_HARDWARE_STUDY.md         # IMX571 Mode 5 (2×2) native Phase AF hardware probe study (12m-probe1..4, EN / ZH)
 │   ├── assets/                            # Simulation figures (imx571_video_modes_comparison_en.png / imx571_video_modes_comparison.png)
 │   ├── DEV_LOG_2x2_v121.md                # Complete Milestones 0–5 log (IMX571 ADC ladder, 12a–12k matrix, 12j/12k analysis)
 │   ├── GR4_MILBEAUT_ISP_MAP.md            # GR IV v1.20/v1.21 IMX571 x SyncSig timing & ImageMap struct reference
