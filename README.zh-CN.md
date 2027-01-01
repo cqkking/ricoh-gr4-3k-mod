@@ -6,8 +6,8 @@
 > 当前可编译、可与其它 GRMod 补丁叠加打包的 **28mm 零裁切 3K UHD (`3072×1728`)** 固件补丁（同时支持 GR IV **v1.21 / v1.20**，已整合 **传感器防抖** 与 **FHD 相位对焦**，与 4K 补丁三层互斥）已迁移并维护在我的 GRMod Fork 仓库对应分支中：
 > - **GRMod Fork 仓库**：[`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
 > - **3K 活跃开发分支**：[`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
-> - **上游 Draft PR**：[`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97)（`feat/3k-2x2-zero-crop`，HEAD `23f9361` / `12l`）
-> - **当前状态**：**真机 2×2 零裁切 3K 已验证（`12j`–`12l`）！** GR IV v1.21 实机已实现干净的 2×2 10-bit 实时取景与原生 **`3072×1728` 29.97 fps（`40.3–42.1 Mbps`、零丢帧）** 录制（物理传感器防抖正常、Dual-Tile 中缝 `ΔRGB ≈ 0.1`、`12k` 消除右边缘红边、`12l` 通过 `WINMODE=1` + `hcropZeroStub` 修复视频触控对焦画面纵向抬升）。**原生全时 2×2 相位对焦（`movie3kaf`）**正在独立分支 `exp/3k-phase-af-probe` 推进硬件验证，后续作为独立 PR 提交。
+> - **上游 PR**：[`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97) — **已正式合入 `main`**（`2027-01-01`，合并提交 [`23f9361`](https://github.com/Maxwooow/Ricoh-GRMod/commit/23f93614ce8f20e716864966ed31391b540f3b7f)，合并者 `@Maxwooow`）
+> - **当前状态**：**已正式合入上游 `Maxwooow/Ricoh-GRMod` `main`（`2027-01-01`，`12l` 真机验证通过）！** GR IV v1.21 实机已实现干净的 2×2 10-bit 实时取景与原生 **`3072×1728` 29.97 fps（`40.3–42.1 Mbps`、零丢帧）** 录制（物理传感器防抖正常、Dual-Tile 中缝 `ΔRGB ≈ 0.1`、`12k` 消除右边缘红边、`12l` 通过 `WINMODE=1` + `hcropZeroStub` 修复视频触控对焦画面纵向抬升）。经四轮真机 PDSP 探测（`12m-probe1..4`），已证实 IMX571 `Readout mode 5` 在硅片层不包含稀疏 PDAF 行（详见 [`docs/PHASE_AF_HARDWARE_STUDY.zh-CN.md`](docs/PHASE_AF_HARDWARE_STUDY.zh-CN.md)），3K 维持原厂反差 AF / 触控 AF / 快拍对焦，不再单开 `movie3kaf` PR。
 >
 > *本仓库（`ricoh-gr4-3k-mod`）作为逆向研究记录、里程碑开发日志及历史独立探索（`v1.1`–`v1.5.x`）归档维护。早期独立版 `v1.5.x` 实机验证未通过，已由上述 GRMod 2×2 集成方案取代。*
 
@@ -81,7 +81,7 @@ ricoh-gr4-3k-mod/
 - **Milestone 1–2**：拆解 `UpdateCisMode`、`ImageMapParameterSettingLiveViewKb636`、双 Tile 几何与独立 Step A 构建。
 - **Milestone 3–3.1**：将 Step A + Step B、传感器防抖与 FHD 相位对焦整合至 [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)，完成三层 3K/4K 互斥校验。
 - **Milestone 4**：实机二分排障（`bisect` 3×3 干净、`12a`–`12f`）、Unicorn ARM 仿真测试套件与全结构体离线审计。
-- **Milestone 5**：**10-bit `0-e-base` 决定性突破（IMX571 ADC 位深 ↔ `reg 0x0002` ↔ `SyncSig XHS` 阶梯）**、`12j` 真机 2×2 3K 实时取景与 `3072×1728` 实拍跑通（`40.3–42.1 Mbps`、0 丢帧）、`12k` 右侧 10px 红边根因修复（`Table C[12]=3126`, `LDIV=1632`），以及上游 Draft PR `Maxwooow/Ricoh-GRMod#97`。
+- **Milestone 5**：**10-bit `0-e-base` 决定性突破（IMX571 ADC 位深 ↔ `reg 0x0002` ↔ `SyncSig XHS` 阶梯）**、`12j` 真机 2×2 3K 实时取景与 `3072×1728` 实拍跑通（`40.3–42.1 Mbps`、0 丢帧）、`12k` 右侧 10px 红边根因修复（`Table C[12]=3126`, `LDIV=1632`），`12l` 触控对焦纵向居中修复，以及**上游 PR [`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97) 正式合入 `main`**（`23f9361`，`2027-01-01`）。
 
 ## 开源协议
 

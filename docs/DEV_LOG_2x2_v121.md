@@ -137,7 +137,7 @@
 
 ## Milestone 5 — 10-bit `0-e-base` 核心突破、真机 2×2 3K 实拍跑通（`12j`）与右侧 10px 红边修复（`12k`）
 
-- **对应 GRMod 整理后提交**：`cqkking/Ricoh-GRMod` 分支 `feat/3k-2x2-zero-crop`（`e19a7ca` + `0ed47a1`），已提交上游 Draft PR：`Maxwooow/Ricoh-GRMod#97`
+- **对应 GRMod 整理后提交**：`cqkking/Ricoh-GRMod` 分支 `feat/3k-2x2-zero-crop`（`e19a7ca` + `0ed47a1` + `23f9361` / `12l`），已于 `2027-01-01T08:29:02Z` 正式合入上游 `Maxwooow/Ricoh-GRMod` `main`（PR #97，合并提交 `23f93614ce8f20e716864966ed31391b540f3b7f`，合并者 `@Maxwooow`）。
 
 ### 1. 决定性根因突破：IMX571BQR ADC 位深 ↔ `reg 0x0002` ↔ `SyncSig XHS` 阶梯
 

@@ -6,8 +6,8 @@
 > The active, buildable **Zero-Crop 28mm 3K UHD (`3072×1728`)** firmware patch (supporting GR IV **v1.21** & **v1.20**, bundled with **Sensor-Shift Movie SR** and **FHD Phase AF**, mutually exclusive with 4K) now lives in my forked GRMod branch:
 > - **Forked GRMod Repository**: [`cqkking/Ricoh-GRMod`](https://github.com/cqkking/Ricoh-GRMod)
 > - **Active 3K Branch**: [`feat/3k-2x2-zero-crop`](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop)
-> - **Upstream Draft PR**: [`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97) (`feat/3k-2x2-zero-crop`, HEAD `23f9361` / `12l`)
-> - **Status**: **Hardware bring-up verified (`12j`–`12l`)!** On real GR IV v1.21 hardware, true 2×2 on-die 10-bit LiveView and native **`3072×1728` 29.97 fps (~41 Mbps, 0 dropped frames)** recording work cleanly with both SR off and SR on (Dual-Tile center seam `ΔRGB ≈ 0.1`, right-edge chroma stripe resolved in `12k`, and video Touch-AF vertical frame shift resolved in `12l` via `WINMODE=1` + `hcropZeroStub`). **Native full-time 2×2 Phase AF (`movie3kaf`)** is being developed separately on `exp/3k-phase-af-probe` for a dedicated follow-up PR.
+> - **Upstream PR**: [`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97) — **MERGED into `main`** on `2027-01-01` (commit [`23f9361`](https://github.com/Maxwooow/Ricoh-GRMod/commit/23f93614ce8f20e716864966ed31391b540f3b7f), merged by `@Maxwooow`)
+> - **Status**: **Merged into upstream `Maxwooow/Ricoh-GRMod` `main` (`2027-01-01`, `12l` hardware-verified)!** On real GR IV v1.21 hardware, true 2×2 on-die 10-bit LiveView and native **`3072×1728` 29.97 fps (~41 Mbps, 0 dropped frames)** recording work cleanly with both SR off and SR on (Dual-Tile center seam `ΔRGB ≈ 0.1`, right-edge chroma stripe resolved in `12k`, and video Touch-AF vertical frame shift resolved in `12l` via `WINMODE=1` + `hcropZeroStub`). Four rounds of hardware PDSP probing (`12m-probe1..4`) confirmed IMX571 `Readout mode 5` omits sparse PDAF rows at the silicon level (see [`docs/PHASE_AF_HARDWARE_STUDY.md`](docs/PHASE_AF_HARDWARE_STUDY.md)), so 3K retains stock Contrast AF / Touch AF / Snap Focus with no `movie3kaf` follow-up PR planned.
 >
 > *This repository (`ricoh-gr4-3k-mod`) serves as the reverse-engineering research hub, development log, and historical archive (`v1.1`–`v1.5.x`). Legacy standalone `v1.5.x` builds failed hardware verification and are superseded by the GRMod 2×2 integration above.*
 
@@ -81,7 +81,7 @@ See [`docs/DEV_LOG_2x2_v121.md`](docs/DEV_LOG_2x2_v121.md) for the complete mile
 - **Milestone 1–2**: `UpdateCisMode`, `ImageMapParameterSettingLiveViewKb636`, Dual-Tile geometry, and standalone Step A build.
 - **Milestone 3–3.1**: Unified Step A + Step B integration into [`cqkking/Ricoh-GRMod` (`feat/3k-2x2-zero-crop`)](https://github.com/cqkking/Ricoh-GRMod/tree/feat/3k-2x2-zero-crop), 3-layer mutual exclusion with 4K, Sensor-Shift Movie SR + FHD Phase AF bundling.
 - **Milestone 4**: Hardware bisect (`bisect` 3×3 clean, `12a`–`12f`), Unicorn ARM emulator verification suite, and Milbeaut full-struct offline audit.
-- **Milestone 5**: **10-bit `0-e-base` breakthrough (`IMX571` ADC bit-depth ↔ `reg 0x0002` ↔ `SyncSig XHS` ladder)**, `12j` clean LiveView & native `3072×1728` real hardware recording (`40.3–42.1 Mbps`, 0 dropped frames), `12k` 10px right-edge fix (`Table C[12]=3126`, `LDIV=1632`), and upstream Draft PR `Maxwooow/Ricoh-GRMod#97`.
+- **Milestone 5**: **10-bit `0-e-base` breakthrough (`IMX571` ADC bit-depth ↔ `reg 0x0002` ↔ `SyncSig XHS` ladder)**, `12j` clean LiveView & native `3072×1728` real hardware recording (`40.3–42.1 Mbps`, 0 dropped frames), `12k` 10px right-edge fix (`Table C[12]=3126`, `LDIV=1632`), `12l` Touch-AF vertical centering fix, and **merged upstream PR [`Maxwooow/Ricoh-GRMod#97`](https://github.com/Maxwooow/Ricoh-GRMod/pull/97)** (`main`, `23f9361`, `2027-01-01`).
 
 ## License
 

@@ -27,4 +27,4 @@ To evaluate whether Ricoh GR IV's Zero-Crop 3K (`3072×1728`, Sony IMX571BQR `Re
   - `y = 100..171` (all 72 consecutive even & odd rows): **0 PDAF rows** (`12m-probe4`, `< ±1.9%` brightness variance, `> 0.971` neighbor correlation across sharp edge).
   - `y = 172..179`: **0 PDAF rows** (`12m-probe3` bright patch).
   - `y = 186..208` (9 even rows): **0 PDAF rows** (`12m-probe2` bright scene).
-- Combined with the IMX571BQR-C `Mode 5` 2/2 weighted binning architecture, native recording-time 2×2 Phase AF (**Path A**) is closed as a silicon-level limitation. Zero-Crop 3K (`Maxwooow/Ricoh-GRMod#97`) cleanly retains stock Contrast AF / Touch AF without any PDSP hacks.
+- Combined with the IMX571BQR-C `Mode 5` 2/2 weighted binning architecture, native recording-time 2×2 Phase AF (**Path A**) is closed as a silicon-level limitation. Zero-Crop 3K (`Maxwooow/Ricoh-GRMod#97`, merged into `main` on `2027-01-01` as `23f9361`) cleanly retains stock Contrast AF / Touch AF / Snap Focus without any PDSP hacks.
